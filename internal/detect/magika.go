@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/xmhrnx/anyfile/internal/tools"
-	"github.com/xmhrnx/giode/i18n"
+	"github.com/xmhrnx/giode/ui/i18n"
 )
 
 // MagikaVerdict is what Magika, Google's deep-learning content-type

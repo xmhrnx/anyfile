@@ -6,9 +6,9 @@ import (
 	"github.com/xmhrnx/anyfile/internal/detect"
 	"github.com/xmhrnx/anyfile/internal/session"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/dropdown"
-	"github.com/xmhrnx/giode/components/iconbutton"
-	"github.com/xmhrnx/giode/components/input"
+	"github.com/xmhrnx/giode/ui/components/dropdown"
+	"github.com/xmhrnx/giode/ui/components/iconbutton"
+	"github.com/xmhrnx/giode/ui/components/input"
 )
 
 // treeView is one tab's left panel: the opened file and everything

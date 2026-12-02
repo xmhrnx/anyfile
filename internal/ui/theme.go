@@ -13,7 +13,7 @@ import (
 
 	"github.com/xmhrnx/anyfile/internal/detect"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/styles/properties"
+	"github.com/xmhrnx/giode/ui/styles/properties"
 )
 
 // Palette: a deep slate canvas with an indigo→cyan accent.

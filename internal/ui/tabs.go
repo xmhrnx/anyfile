@@ -9,7 +9,8 @@ import (
 
 	"github.com/xmhrnx/anyfile/internal/session"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/elements"
+	"github.com/xmhrnx/giode/system/power"
+	"github.com/xmhrnx/giode/ui/elements"
 )
 
 // tab is one opened file: its own session (with its temp folder) and
@@ -20,17 +21,13 @@ type tab struct {
 	tree *treeView
 }
 
-// dragRoom is the empty title bar kept free of tabs, to move the
-// window by.
-const dragRoom = 96 // dp
-
 const (
 	tabFontSize    = 12.5
 	tabMin, tabMax = 96, 200 // dp
-	tabHeight      = 43      // the title bar, less its border
+	tabHeight      = 43      // the toolbar, less its border
 )
 
-// newTabStrip makes the title bar's tabs. giode's DocTabs shrinks them
+// newTabStrip makes the toolbar's tabs. giode's DocTabs shrinks them
 // when they don't fit, then scrolls, reorders them by dragging and
 // shows each file's path as a tooltip. Its right-click menu is off: its
 // items (Close Others, ...) are in English only.
@@ -87,7 +84,7 @@ func (u *UI) openPath(p string) {
 		}
 	}
 	t := &tab{sess: session.New(u.app.Post, u.toast)}
-	t.sess.KeepAwakeWith(u.app.KeepAlive)
+	t.sess.KeepAwakeWith(func(reason string) (func(), error) { return power.KeepAlive(u.app, reason) })
 	t.tree = newTreeView(u, t.sess)
 	t.sess.OnExpand(t.tree.expand)
 	t.sess.Open(p)
@@ -129,15 +126,14 @@ func (u *UI) closeTab(t *tab) {
 	u.strip.Remove(t.id)
 }
 
-// tabStrip lays the tabs out in the title bar: as wide as they are, up
-// to the room left after the Settings button, keeping dragRoom free to
-// move the window by.
+// tabStrip lays the tabs out in the toolbar: as wide as they are, up
+// to the room between Open file and Settings.
 func (u *UI) tabStrip(gtx layout.Context) layout.Dimensions {
 	tabs := u.strip.Tabs()
 	if len(tabs) == 0 {
 		return layout.Dimensions{}
 	}
-	room := gtx.Constraints.Max.X - gtx.Dp(dragRoom) - elements.Measure(gtx, u.settingsBtn).Size.X
+	room := gtx.Constraints.Max.X
 	// Each tab's natural width, as DocTabs works it out: the title,
 	// 12 dp before it, then a 4 dp gap, the 20 dp close button and
 	// 6 dp, within TabWidth. (Measuring the strip itself would reset
@@ -151,7 +147,7 @@ func (u *UI) tabStrip(gtx layout.Context) layout.Dimensions {
 	}
 	w := max(min(natural, room), 0)
 	if !gtx.Source.Enabled() {
-		// A measuring pass (input is off), as when the title bar sizes
+		// A measuring pass (input is off), as when the toolbar sizes
 		// its parts: laying the strip out here would use up its request
 		// to scroll the selected tab into view.
 		return layout.Dimensions{Size: image.Pt(w, gtx.Dp(tabHeight))}

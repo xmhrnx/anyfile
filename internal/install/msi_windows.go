@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/xmhrnx/anyfile/internal/tools"
-	"github.com/xmhrnx/giode/i18n"
+	"github.com/xmhrnx/giode/ui/i18n"
 )
 
 // unpackMSI extracts a Windows Installer package with an administrative

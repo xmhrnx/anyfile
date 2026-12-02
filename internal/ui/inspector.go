@@ -9,8 +9,8 @@ import (
 	"github.com/xmhrnx/anyfile/internal/session"
 	"github.com/xmhrnx/anyfile/internal/tools"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/button"
-	"github.com/xmhrnx/giode/components/scroll"
+	"github.com/xmhrnx/giode/ui/components/button"
+	"github.com/xmhrnx/giode/ui/components/scroll"
 )
 
 // inspector is the right panel: what the selected item is, what can be

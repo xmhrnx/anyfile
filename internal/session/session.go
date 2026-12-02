@@ -19,7 +19,7 @@ import (
 	"github.com/xmhrnx/anyfile/internal/explore"
 	"github.com/xmhrnx/anyfile/internal/oodle"
 	"github.com/xmhrnx/anyfile/internal/platform"
-	"github.com/xmhrnx/giode/i18n"
+	"github.com/xmhrnx/giode/ui/i18n"
 )
 
 // Session is one opened file and everything discovered inside it.

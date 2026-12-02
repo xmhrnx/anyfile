@@ -10,8 +10,9 @@ import (
 
 	"github.com/xmhrnx/anyfile/internal/platform"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/button"
-	"github.com/xmhrnx/giode/update"
+	"github.com/xmhrnx/giode/system/open"
+	"github.com/xmhrnx/giode/system/update"
+	"github.com/xmhrnx/giode/ui/components/button"
 )
 
 const (
@@ -141,7 +142,7 @@ func (up *updates) view() giode.Element {
 // openURL opens a web page in the browser, off the UI goroutine.
 func (u *UI) openURL(url string) {
 	go func() {
-		if err := u.app.OpenURL(context.Background(), url); err != nil {
+		if err := open.URL(context.Background(), u.app, url); err != nil {
 			u.app.Post(func() { u.toast("error", tr("Could not open {url}: {err}", "url", url, "err", err)) })
 		}
 	}()

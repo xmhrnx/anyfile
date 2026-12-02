@@ -3,7 +3,7 @@ package ui
 import (
 	"github.com/xmhrnx/anyfile/internal/detect"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/styles/properties"
+	"github.com/xmhrnx/giode/ui/styles/properties"
 )
 
 // Outline icons on a 24×24 grid, in the style of Lucide (ISC license).

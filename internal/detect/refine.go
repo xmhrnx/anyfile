@@ -17,7 +17,7 @@ import (
 	"github.com/xmhrnx/anyfile/internal/codec"
 
 	"github.com/xmhrnx/anyfile/internal/cfb"
-	"github.com/xmhrnx/giode/i18n"
+	"github.com/xmhrnx/giode/ui/i18n"
 )
 
 // refineZip tells the many ZIP-based formats apart by their members.

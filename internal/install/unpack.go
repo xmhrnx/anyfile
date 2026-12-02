@@ -13,7 +13,7 @@ import (
 	"github.com/ulikunitz/xz"
 
 	"github.com/xmhrnx/anyfile/internal/tools"
-	"github.com/xmhrnx/giode/i18n"
+	"github.com/xmhrnx/giode/ui/i18n"
 )
 
 // keepFunc decides which archive members to install: it gets a

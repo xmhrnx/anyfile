@@ -28,7 +28,7 @@ import (
 	"github.com/xmhrnx/anyfile/internal/explore"
 	"github.com/xmhrnx/anyfile/internal/oggopus"
 	"github.com/xmhrnx/anyfile/internal/oodle"
-	"github.com/xmhrnx/giode/i18n"
+	"github.com/xmhrnx/giode/ui/i18n"
 )
 
 func init() {

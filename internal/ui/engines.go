@@ -9,7 +9,7 @@ import (
 	"github.com/xmhrnx/anyfile/internal/platform"
 	"github.com/xmhrnx/anyfile/internal/tools"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/button"
+	"github.com/xmhrnx/giode/ui/components/button"
 )
 
 // engineInstall is the in-app installer of one engine: its buttons and,

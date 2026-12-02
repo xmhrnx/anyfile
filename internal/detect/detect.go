@@ -13,7 +13,7 @@ import (
 	"github.com/xmhrnx/anyfile/internal/carve"
 	"github.com/xmhrnx/anyfile/internal/cfb"
 	"github.com/xmhrnx/anyfile/internal/tools"
-	"github.com/xmhrnx/giode/i18n"
+	"github.com/xmhrnx/giode/ui/i18n"
 )
 
 // Options tune Detect.

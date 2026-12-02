@@ -1,6 +1,6 @@
-// Package ui is AnyFile's interface, built with giode: a frameless
-// window with one tab per opened file, each showing a content tree on
-// the left and an inspector on the right. All state lives in the tabs'
+// Package ui is AnyFile's interface, built with giode: a window in the
+// system's own frame, styled to match, with one tab per opened file,
+// each showing a content tree on the left and an inspector on the right. All state lives in the tabs'
 // sessions, which belong to the UI goroutine; the UI renders them and
 // turns clicks into session calls.
 package ui
@@ -9,7 +9,6 @@ import (
 	"context"
 	"image"
 	"log"
-	"runtime"
 	"strings"
 	"time"
 
@@ -22,14 +21,13 @@ import (
 	"github.com/xmhrnx/anyfile/internal/settings"
 	"github.com/xmhrnx/anyfile/internal/tools"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/button"
-	"github.com/xmhrnx/giode/components/titlebar"
+	"github.com/xmhrnx/giode/system/files"
+	"github.com/xmhrnx/giode/ui/components/button"
 )
 
 // UI is the application window.
 type UI struct {
 	app    *giode.App
-	bar    *titlebar.TitleBar
 	toasts *giode.ToasterElement
 
 	tabs      []*tab
@@ -58,18 +56,18 @@ func Run(args []string, version string) error {
 	loadFonts(locale(settings.Get()))
 	u := &UI{version: version}
 	cfg := giode.Config{
-		Title:      "AnyFile",
-		Size:       image.Pt(1280, 820),
-		MinSize:    image.Pt(900, 560),
-		Resizable:  true,
-		Frameless:  true,
-		Center:     true,
-		Icon:       iconPNG,
-		Background: colBg,
-		LogLevel:   giode.LogLevelError,
-		Logger:     log.Default(),
-		Intl:       intlOptions(),
-		Locale:     locale(settings.Get()),
+		Title:       "AnyFile",
+		Size:        image.Pt(1280, 820),
+		MinSize:     image.Pt(900, 560),
+		Resizable:   true,
+		Center:      true,
+		NativeFrame: nativeFrame,
+		Icon:        iconPNG,
+		Background:  colBg,
+		LogLevel:    giode.LogLevelError,
+		Logger:      log.Default(),
+		Intl:        intlOptions(),
+		Locale:      locale(settings.Get()),
 		OnShutdown: func() {
 			for _, t := range u.tabs {
 				t.sess.Close()
@@ -96,7 +94,7 @@ func Run(args []string, version string) error {
 	u.app = giode.New(cfg)
 	u.toasts = giode.Toaster(giode.Styles{Background: colRaised, BorderColor: colBorderHi, Color: colText, BorderRadius: 11}).
 		Placement(giode.ToastBottomRight).Duration(5 * time.Second).Max(4).
-		Inset(giode.Inset{Top: 44, Bottom: 28}) // clear of the title and status bars
+		Inset(giode.Inset{Top: toolbarHeight, Bottom: 28}) // clear of the toolbar and status bar
 	u.engines = newEngineInstalls(u)
 	u.inspector = newInspector(u)
 	u.updates = newUpdates(u)
@@ -124,15 +122,6 @@ func Run(args []string, version string) error {
 		u.settings.scroll.ScrollTo(0)
 	})
 	appText.add(func() { u.moreEngines.Label(tr("More engines?")) })
-	u.bar = giode.TitleBar(u.app, "AnyFile", giode.Styles{
-		Background: colSidebar, Color: colTextSoft, Height: 44, FontSize: 13,
-		BorderWidth: 1, BorderColor: colBorder,
-	}).Icon(logo(22)).Leading(u.openBtn, rawEl(u.tabStrip)).Trailing(u.settingsBtn)
-	if runtime.GOOS == "darwin" {
-		// Round close, minimize and zoom buttons on the left, as in
-		// other Mac apps. The title stays before the tabs.
-		u.bar.Variant(giode.TitleBarMac).TitlePlacement(giode.TitleBarTitleStart)
-	}
 	// giode runs a context action itself (OnContextAction).
 	if paths := fileArgs(args); len(paths) > 0 {
 		u.app.Post(func() { u.openPaths(paths) })
@@ -188,7 +177,7 @@ func (u *UI) pickFile() {
 // pickFolder asks for a folder, then runs fn with it on the UI goroutine.
 func (u *UI) pickFolder(title string, fn func(dir string)) {
 	go func() {
-		if dir, err := u.app.PickFolder(context.Background(), giode.FolderOptions{Title: title}); err == nil && dir != "" {
+		if dir, err := files.PickFolder(context.Background(), u.app, files.FolderOptions{Title: title}); err == nil && dir != "" {
 			u.app.Post(func() { fn(dir) })
 		}
 	}()
@@ -197,12 +186,12 @@ func (u *UI) pickFolder(title string, fn func(dir string)) {
 // pickPaths shows the file picker and returns the paths chosen, none
 // when the user cancelled; call it off the UI goroutine.
 func pickPaths(app *giode.App, multiple bool) []string {
-	files, err := app.PickFiles(context.Background(), giode.PickOptions{Multiple: multiple})
+	picked, err := files.Pick(context.Background(), app, files.PickOptions{Multiple: multiple})
 	if err != nil {
 		return nil
 	}
 	var paths []string
-	for _, f := range files {
+	for _, f := range picked {
 		f.Close()
 		if f.Path != "" {
 			paths = append(paths, f.Path)
@@ -237,7 +226,7 @@ func (u *UI) view() giode.Element {
 		)
 	}
 	return giode.Stack(giode.Styles{Width: -1, Height: -1, Background: colBg},
-		u.bar,
+		u.toolbar(),
 		giode.Box(giode.Styles{Width: -1, FlexGrow: 1}, body),
 		u.statusBar(root),
 		u.toasts,
