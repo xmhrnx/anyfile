@@ -132,3 +132,23 @@ func TestNestedExtractAll(t *testing.T) {
 	}
 	ui.do(s.Close)
 }
+
+func TestOpenRequiresTemporaryDirectory(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "input.txt")
+	if err := os.WriteFile(file, []byte("hello"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	// A regular file cannot contain a session's extraction directory.
+	for _, key := range []string{"TMPDIR", "TMP", "TEMP"} {
+		t.Setenv(key, file)
+	}
+	var kind string
+	s := New(func(func()) {}, func(k, _ string) { kind = k })
+	previous := &Node{Name: "previous"}
+	s.root = previous
+	s.Open(file)
+	if s.Root() != previous || kind != "error" {
+		t.Fatalf("failed open changed the session or missed the error: root=%v, kind=%q", s.Root(), kind)
+	}
+}

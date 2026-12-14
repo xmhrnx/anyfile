@@ -1,0 +1,121 @@
+package ui
+
+import (
+	"runtime"
+	"strings"
+
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// row lays out a label and help text on the left and a control on the
+// right, with an error message under them when there is one. The label,
+// help and error are translated.
+func (sp *settingsPage) row(label, help string, control giode.Element, err string) giode.Element {
+	left := <Stack style={{FlexGrow: 1, Width: "fill", Gap: 3}}>
+		        <Text style={{FontSize: 13.5, Color: view.ColText, FontFamily: view.FontUI, FontWeight: "medium"}}>{tr(label)}</Text>
+		        <Text style={{FontSize: 12, Color: view.ColMuted, FontFamily: view.FontUI, LineHeight: 17}}>{tr(help)}</Text>
+	        </Stack>
+	return <Stack style={{Width: "fill", Gap: 6, Padding: "4 0"}}>
+		       <Row style={{Width: "fill", Gap: 18, Align: "center", Wrap: "nowrap"}}>
+			       {left}
+			       {control}
+		       </Row>
+		       <Visible if={err != ""}>
+			       <fieldError message={err} />
+		       </Visible>
+	       </Stack>
+}
+
+func fieldError(message string) giode.Element {
+	return <Row style={{Gap: 6, Align: "center"}}>
+		       <view.Glyph name="alert" color={view.ColDanger} size={13} />
+		       <Text style={{FontSize: 12, Color: view.ColDanger, FontFamily: view.FontUI}}>{tr(message)}</Text>
+	       </Row>
+}
+
+func (sp *settingsPage) numberRow(key, label, help string) giode.Element {
+	f := sp.numbers[key]
+	f.in.Label(tr(label))
+	control := <Row style={{Gap: 8, Align: "center", Wrap: "nowrap"}}>
+		           {f.in}
+		           <Box style={{Width: 88}}>
+			           <Text style={{FontSize: 12.5, Color: view.ColMuted, FontFamily: view.FontUI}}>{tr(f.unit)}</Text>
+		           </Box>
+	           </Row>
+	return <sp.row label={label} help={help} control={control} err={f.err} />
+}
+
+func (sp *settingsPage) checkRow(key, help string) giode.Element {
+	return <sp.row label={sp.checkLabels[key]} help={help} control={sp.checks[key]} err="" />
+}
+
+func (sp *settingsPage) pathRow(key, label, help string) giode.Element {
+	f := sp.paths[key]
+	head := <Stack style={{Width: "fill", Gap: 3}}>
+		        <Text style={{FontSize: 13.5, Color: view.ColText, FontFamily: view.FontUI, FontWeight: "medium"}}>{tr(label)}</Text>
+		        <Text style={{FontSize: 12, Color: view.ColMuted, FontFamily: view.FontUI, LineHeight: 17}}>{tr(help)}</Text>
+	        </Stack>
+	return <Stack style={{Width: "fill", Gap: 8, Padding: "4 0"}}>
+		       {head}
+		       <Row style={{Width: "fill", Gap: 8, Align: "center", Wrap: "nowrap"}}>
+			       <Box style={{FlexGrow: 1, Width: "fill"}}>{f.in}</Box>
+			       {f.browse}
+		       </Row>
+		       <Visible if={f.err != ""}>
+			       <fieldError message={f.err} />
+		       </Visible>
+	       </Stack>
+}
+
+// contextMenuRow adds or removes "Inspect with AnyFile" in the file
+// manager's right-click menu, for copies the setup program didn't
+// install. macOS takes the entry from the app bundle, so it has none.
+func (sp *settingsPage) contextMenuRow() giode.Element {
+	help := "Adds it to Explorer's menu for your account (under \"Show more options\" on Windows 11). The setup program adds it for you."
+	if runtime.GOOS == "linux" {
+		help = "Adds it to GNOME Files and Caja (under Scripts), Dolphin and Nemo for your account."
+	}
+	return <sp.row label={"\"Inspect with AnyFile\" in the right-click menu"} help={help} control={<Row style={{Gap: 8, Align: "center", Wrap: "nowrap"}}>
+		                                                                                               {sp.menuRemove}
+		                                                                                               {sp.menuAdd}
+	                                                                                               </Row>} err="" />
+}
+
+// engineRow is an installable engine: what it does, where it stands with
+// its Install, Update and Remove buttons, and the paths that override
+// the automatic lookup.
+func (sp *settingsPage) engineRow(id, label, help string, pathKeys ...string) giode.Element {
+	kids := []giode.Element{
+		<Stack style={{Width: "fill", Gap: 3}}>
+			<Text style={{FontSize: 13.5, Color: view.ColText, FontFamily: view.FontUI, FontWeight: "medium"}}>{label}</Text>
+			<Text style={{FontSize: 12, Color: view.ColMuted, FontFamily: view.FontUI, LineHeight: 17}}>{tr(help)}</Text>
+		</Stack>,
+		sp.u.engines[id].view(),
+	}
+	for _, key := range pathKeys {
+		f := sp.paths[key]
+		row := []giode.Element{<Box style={{FlexGrow: 1, Width: "fill"}}>{f.in}</Box>, f.browse}
+		if len(pathKeys) > 1 {
+			// Several programs: name each field.
+			name := strings.TrimSuffix(key, "_path")
+			row = append([]giode.Element{<Box style={{Width: 64}}>
+				                             <Text style={{FontSize: 12.5, Color: view.ColMuted, FontFamily: view.FontUI}}>{name}</Text>
+			                             </Box>}, row...)
+		}
+		kids = append(kids, <Row style={{Width: "fill", Gap: 8, Align: "center", Wrap: "nowrap"}}>{...row}</Row>)
+		if f.err != "" {
+			kids = append(kids, <Row style={{Gap: 6, Align: "center"}}>
+				                    <view.Glyph name="alert" color={view.ColDanger} size={13} />
+				                    <Text style={{FontSize: 12, Color: view.ColDanger, FontFamily: view.FontUI}}>{tr(f.err)}</Text>
+			                    </Row>)
+		}
+	}
+	return <Stack style={{Width: "fill", Gap: 8, Padding: "6 0 6 0"}}>{...kids}</Stack>
+}
+
+// segmentedBox gives a segmented control a fixed width to divide among
+// its segments.
+func segmentedBox(c giode.Element) giode.Element {
+	return <Box style={{Width: 372}}>{c}</Box>
+}

@@ -1,0 +1,100 @@
+package ui
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/xmhrnx/anyfile/internal/detect"
+	"github.com/xmhrnx/anyfile/internal/session"
+	"github.com/xmhrnx/anyfile/internal/tools"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (in *inspector) magikaCard(n *session.Node) giode.Element {
+	r := n.Result
+	out := []giode.Element{<view.SectionTitle iconName="brain" s="Magika" />}
+	muted := func(s string) giode.Element {
+		return <Text style={{FontSize: 12.5, Color: view.ColMuted, FontFamily: view.FontUI, LineHeight: 18}}>{s}</Text>
+	}
+	switch {
+	case r == nil:
+		out = append(out, muted(tr("Waiting for the built-in analysis…")))
+	case !tools.Magika().Found():
+		offer := in.u.inspectorOffer("magika")
+		out = append(out, muted(tr("Magika is not installed. It is Google's deep-learning content-type model (200+ types, strong on text, code and files without a header).")+" "+installHint(offer)))
+		if offer != nil {
+			out = append(out, offer)
+		}
+	case !r.MagikaRan:
+		out = append(out, muted(tr("Not needed: the built-in engines were confident. Use \"Ask Magika\" for a second opinion.")))
+	default:
+		v := r.Magika
+		label := v.Description
+		if !v.Known() {
+			label = tr("No confident answer")
+		}
+		out = append(out,
+			<view.KeyValue k="Verdict" v={label} mono={false} />,
+			<Row style={{Width: "fill", Gap: 12, Align: "center", Wrap: "nowrap"}}>
+				<Box style={{Width: 132}}>
+					<Text style={{FontSize: 13, Color: view.ColMuted, FontFamily: view.FontUI}}>{tr("Model score")}</Text>
+				</Box>
+				<view.Meter frac={float32(v.Score)} color={confColor(v.Score)} width={180} />
+				<Text style={{FontSize: 12.5, Color: view.ColTextSoft, FontFamily: view.FontUI}}>{fmt.Sprintf("%.0f%%", v.Score*100)}</Text>
+			</Row>,
+		)
+		if v.Known() {
+			out = append(out, <view.KeyValue k="Group" v={v.Group} mono={false} />, <view.KeyValue k="Media type" v={v.MIME} mono={true} />)
+			if len(v.Extensions) > 0 {
+				out = append(out, <view.KeyValue k="Extensions" v={"." + strings.Join(v.Extensions, ", .")} mono={false} />)
+			}
+		}
+		if v.RawLabel != "" && v.RawLabel != v.Label {
+			out = append(out, <view.KeyValue k="Model's raw guess" v={v.RawDescription} mono={false} />)
+		}
+		if r.Source != detect.SrcMagika && v.Known() {
+			out = append(out, muted(tr("The verdict above comes from a more confident engine; Magika's answer is shown for comparison.")))
+		}
+	}
+	return <view.Panel>{...out}</view.Panel>
+}
+
+func (in *inspector) tridCard(n *session.Node) giode.Element {
+	r := n.Result
+	out := []giode.Element{<view.SectionTitle iconName="sparkles" s="TrID" />}
+	switch {
+	case r == nil:
+		out = append(out, <Text style={{FontSize: 13, Color: view.ColMuted, FontFamily: view.FontUI}}>{tr("Waiting for the built-in analysis…")}</Text>)
+	case !tools.TrID().Found():
+		offer := in.u.inspectorOffer("trid")
+		out = append(out, <Text style={{FontSize: 12.5, Color: view.ColMuted, FontFamily: view.FontUI, LineHeight: 18}}>{tr("TrID is not installed. Built-in engines handle detection; TrID adds 18,000+ definitions.") + " " + installHint(offer)}</Text>)
+		if offer != nil {
+			out = append(out, offer)
+		}
+	case !r.TrIDRan:
+		out = append(out, <Text style={{FontSize: 12.5, Color: view.ColMuted, FontFamily: view.FontUI}}>{tr("Not needed: the built-in engines were confident. Use \"Ask TrID\" for a second opinion.")}</Text>)
+	case len(r.Candidates) == 0:
+		out = append(out, <Text style={{FontSize: 12.5, Color: view.ColMuted, FontFamily: view.FontUI}}>{tr("TrID could not identify this file; AnyFile's own analysis was used.")}</Text>)
+	default:
+		for _, c := range r.Candidates {
+			ext := c.Ext
+			if ext == "" {
+				ext = "?"
+			}
+			out = append(out, <Row style={{Width: "fill", Gap: 12, Align: "center", Wrap: "nowrap"}}>
+				                  <Box style={{Width: 52}}>
+					                  <Text style={{FontSize: 12.5, Color: view.ColText, FontFamily: view.FontUI, FontWeight: "bold"}}>{fmt.Sprintf("%.1f%%", c.Percent)}</Text>
+				                  </Box>
+				                  <view.Meter frac={float32(c.Percent / 100)} color={view.ColAccent} width={120} />
+				                  <Box style={{Width: 64}}>
+					                  <Text style={{FontSize: 12, Color: view.ColAccent2, FontFamily: view.FontMono}}>{"." + strings.ToLower(ext)}</Text>
+				                  </Box>
+				                  <Box style={{FlexGrow: 1, Width: "fill"}}>
+					                  <Text style={{FontSize: 12.5, Color: view.ColTextSoft, FontFamily: view.FontUI, MaxLines: 1, TextOverflow: "ellipsis"}}>{c.Label}</Text>
+				                  </Box>
+			                  </Row>)
+		}
+	}
+	return <view.Panel>{...out}</view.Panel>
+}

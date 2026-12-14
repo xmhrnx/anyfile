@@ -1,0 +1,63 @@
+package ui
+
+import (
+	"cmp"
+	"fmt"
+
+	"github.com/xmhrnx/anyfile/internal/session"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (in *inspector) identity(n *session.Node) giode.Element {
+	r := n.Result
+	return <view.Panel>
+		       <view.SectionTitle iconName="scan" s="Identification" />
+		       <Visible if={r == nil}>
+			       <Text style={{FontSize: 13, Color: view.ColMuted, FontFamily: view.FontUI}}>{tr("Analysing…")}</Text>
+		       </Visible>
+		       <Visible if={r != nil}>
+			       <view.KeyValue k="Type" v={r.Label} mono={false} />
+			       <view.KeyValue k="Category" v={tr(string(r.Category))} mono={false} />
+			       <view.KeyValue k="Extension" v={dash("."+r.Ext, r.Ext == "")} mono={false} />
+			       <view.KeyValue k="Media type" v={cmp.Or(r.MIME, tr("Unknown"))} mono={true} />
+			       <view.KeyValue k="Identified by" v={engineText(r)} mono={false} />
+			       <Row style={{Width: "fill", Gap: 12, Align: "center", Wrap: "nowrap"}}>
+				       <Box style={{Width: 132}}>
+					       <Text style={{FontSize: 13, Color: view.ColMuted, FontFamily: view.FontUI}}>{tr("Confidence")}</Text>
+				       </Box>
+				       <view.Meter frac={float32(r.Confidence)} color={confColor(r.Confidence)} width={180} />
+				       <Text style={{FontSize: 12.5, Color: view.ColTextSoft, FontFamily: view.FontUI}}>{fmt.Sprintf("%.0f%%", r.Confidence*100)}</Text>
+			       </Row>
+			       <Row style={{Width: "fill", Gap: 12, Align: "center", Wrap: "nowrap"}}>
+				       <Box style={{Width: 132}}>
+					       <Text style={{FontSize: 13, Color: view.ColMuted, FontFamily: view.FontUI}}>{tr("Entropy")}</Text>
+				       </Box>
+				       <view.Meter frac={float32(r.Entropy / 8)} color={entropyColor(r.Entropy)} width={180} />
+				       <Text style={{FontSize: 12.5, Color: view.ColTextSoft, FontFamily: view.FontUI}}>{tr("{bits} bits/byte", "bits", fmt.Sprintf("%.2f", r.Entropy)) + " · " + tr(entropyWord(r.Entropy))}</Text>
+			       </Row>
+			       <Visible if={n.Listing != nil}>
+				       <view.KeyValue k="Contents" v={tr("{count} items", "count", countFiles(n)) + " · " + tr("read by {engine}", "engine", n.Listing.Engine)} mono={false} />
+				       <Visible if={n.Listing.Format != ""}>
+					       <view.KeyValue k="Container format" v={n.Listing.Format} mono={false} />
+				       </Visible>
+			       </Visible>
+			       <Visible if={n.Listing == nil && n.Leaf}>
+				       <view.KeyValue k="Contents" v={tr("Nothing extractable inside. Open it in its viewer.")} mono={false} />
+			       </Visible>
+			       <Visible if={n.Local != "" && !n.IsRoot()}>
+				       <view.KeyValue k="Extracted copy" v={n.Local} mono={true} />
+			       </Visible>
+		       </Visible>
+	       </view.Panel>
+}
+
+func entropyColor(e float64) string {
+	switch {
+	case e > 7.5:
+		return "#f472b6"
+	case e > 5:
+		return view.ColAccent
+	}
+	return view.ColAccent2
+}

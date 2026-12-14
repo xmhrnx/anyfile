@@ -1,6 +1,9 @@
 package ui
 
-import "github.com/xmhrnx/giode"
+import (
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+)
 
 // toolbarHeight is the toolbar under the system's title bar, its
 // bottom border included.
@@ -12,24 +15,21 @@ const toolbarHeight = tabHeight + 1 // dp
 // dark variant.
 var nativeFrame = giode.NativeFrame{
 	Appearance: giode.FrameAppearanceDark,
-	TitleBar:   colSidebar,
-	TitleText:  colTextSoft,
-	Border:     colBorder,
+	TitleBar:   view.ColSidebar,
+	TitleText:  view.ColTextSoft,
+	Border:     view.ColBorder,
 	Corners:    giode.FrameCornersRound,
 }
 
 // toolbar is the band under the title bar: Open file, the opened
 // files' tabs and Settings.
 func (u *UI) toolbar() giode.Element {
-	return giode.Stack(giode.Styles{Width: -1, Background: colSidebar},
-		giode.Row(giode.Styles{
-			Width: -1, Height: tabHeight, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-			Padding: giode.SymmetricInset(8, 0),
-		},
-			u.openBtn,
-			giode.Box(giode.Styles{FlexGrow: 1, Width: -1, Height: -1}, rawEl(u.tabStrip)),
-			u.settingsBtn,
-		),
-		giode.Box(giode.Styles{Width: -1, Height: 1, Background: colBorder}),
-	)
+	return <Stack style={{Width: "fill", Background: view.ColSidebar}}>
+		       <Row style={{Width: "fill", Height: tabHeight, Gap: 8, Align: "center", Wrap: "nowrap", Padding: "0 8"}}>
+			       {u.openBtn}
+			       <Box style={{FlexGrow: 1, Width: "fill", Height: "fill"}}>{u.strip}</Box>
+			       {u.settingsBtn}
+		       </Row>
+		       <Box style={{Width: "fill", Height: 1, Background: view.ColBorder}} />
+	       </Stack>
 }

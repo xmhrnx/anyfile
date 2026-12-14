@@ -1,0 +1,94 @@
+package ui
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/anyfile/internal/detect"
+	"github.com/xmhrnx/anyfile/internal/session"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (in *inspector) header(n *session.Node) giode.Element {
+	cat := n.Category()
+	c := view.CatColor(cat)
+	label := tr("Identifying…")
+	if n.Dir {
+		label = tr("Folder inside {name}", "name", n.Container().Name)
+	} else if r := n.Result; r != nil {
+		label = r.Label
+	}
+	trail := n.Trail()
+	crumbs := []giode.Element{}
+	for i, s := range trail {
+		if i > 0 {
+			crumbs = append(crumbs, <view.Glyph name="chevR" color={view.ColFaint} size={12} />)
+		}
+		crumbs = append(crumbs, <Text style={{FontSize: 12, Color: view.ColMuted, FontFamily: view.FontUI, MaxLines: 1}}>{s}</Text>)
+	}
+	r := n.Result
+	return <Stack style={{Width: "fill", Gap: 14}}>
+		       <Row style={{Gap: 6, Align: "center"}}>{...crumbs}</Row>
+		       <Row style={{Width: "fill", Gap: 18, Align: "center", Wrap: "nowrap"}}>
+			       <Box style={{Width: 64, Height: 64, Align: "center", Justify: "center", BorderRadius: 16, BackgroundGradient: giode.Linear(135, c+"40", c+"14"), BorderWidth: 1, BorderColor: c + "50"}}>
+				       <view.Glyph name={view.CatIcon(cat)} color={c} size={30} />
+			       </Box>
+			       <Stack style={{FlexGrow: 1, Width: "fill", Gap: 4}}>
+				       <Text style={{FontSize: 22, Color: view.ColText, FontFamily: view.FontUI, FontWeight: "bold", MaxLines: 2}}>{n.Name}</Text>
+				       <Text style={{FontSize: 14, Color: view.ColTextSoft, FontFamily: view.FontUI}}>{label}</Text>
+			       </Stack>
+		       </Row>
+		       <Row style={{Gap: 8}}>
+			       <view.Pill label={tr(string(cat))} color={c} iconName="tag" />
+			       <Visible if={r != nil && !n.Dir}>
+				       <Visible if={r.Ext != ""}>
+					       <view.Pill label={"." + r.Ext} color={view.ColTextSoft} iconName="" />
+				       </Visible>
+				       <view.Pill label={fmt.Sprintf("%s · %.0f%%", tr(string(r.Source)), r.Confidence*100)} color={confColor(r.Confidence)} iconName="check" />
+			       </Visible>
+			       <Visible if={n.Size >= 0}>
+				       <view.Pill label={detect.HumanSize(n.Size)} color={view.ColTextSoft} iconName="" />
+			       </Visible>
+		       </Row>
+	       </Stack>
+}
+
+func confColor(c float64) string {
+	switch {
+	case c >= 0.85:
+		return view.ColSuccess
+	case c >= 0.55:
+		return view.ColWarning
+	}
+	return view.ColDanger
+}
+
+func banner(color, iconName, text string, extra ...giode.Element) giode.Element {
+	return <Row style={{Width: "fill", Gap: 12, Align: "center", Wrap: "nowrap", Padding: "12 16", Background: color + "14", BorderRadius: 12, BorderWidth: 1, BorderColor: color + "40"}}>
+		       <view.Glyph name={iconName} color={color} size={18} />
+		       <Box style={{FlexGrow: 1, Width: "fill"}}>
+			       <Text style={{FontSize: 13, Color: view.ColText, FontFamily: view.FontUI, LineHeight: 19}}>{text}</Text>
+		       </Box>
+		       {...extra}
+	       </Row>
+}
+
+func (in *inspector) banners(n *session.Node) []giode.Element {
+	var out []giode.Element
+	if n.Busy != "" {
+		out = append(out, banner(view.ColAccent, "sparkles", n.Busy, <Spinner style={{Width: 16, Height: 16, Color: view.ColAccent}} />))
+	}
+	if n.Err != "" {
+		out = append(out, banner(view.ColWarning, "alert", n.Err))
+	}
+	if b := badgeFor(n); b != "" && n.Result != nil {
+		text := tr("This file has no extension but is really {type} (.{ext}). Viewing hands it to the app for .{ext}.",
+			"type", n.Result.Label, "ext", n.Result.Ext)
+		if name := n.Ext(); name != "" {
+			text = tr("This file is named .{name} but is really {type} (.{ext}). Viewing hands it to the app for .{ext}.",
+				"name", name, "type", n.Result.Label, "ext", n.Result.Ext)
+		}
+		out = append(out, banner(view.ColAccent2, "info", text))
+	}
+	return out
+}

@@ -1,0 +1,41 @@
+package ui
+
+import (
+	"github.com/xmhrnx/anyfile/internal/session"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (in *inspector) details(n *session.Node) giode.Element {
+	r := n.Result
+	if r == nil {
+		return nil
+	}
+	var rows []giode.Element
+	for _, d := range r.Details {
+		if d.Key == "Entropy" {
+			continue
+		}
+		rows = append(rows, <view.KeyValue k={d.Key} v={tr(d.Value)} mono={false} />)
+	}
+	notes := append([]string(nil), r.Notes...)
+	if n.Listing != nil {
+		notes = append(notes, n.Listing.Notes...)
+	}
+	if len(rows) == 0 && len(notes) == 0 {
+		return nil
+	}
+	out := []giode.Element{<view.SectionTitle iconName="info" s="Details" />}
+	out = append(out, rows...)
+	for _, s := range notes {
+		out = append(out, <Row style={{Width: "fill", Gap: 10, Align: "start", Wrap: "nowrap", Padding: "9 12", Background: view.ColSurface2, BorderRadius: 9}}>
+			                  <Box style={{Padding: "2 0 0 0"}}>
+				                  <view.Glyph name="info" color={view.ColAccent2} size={14} />
+			                  </Box>
+			                  <Box style={{FlexGrow: 1, Width: "fill"}}>
+				                  <Text style={{FontSize: 12.5, Color: view.ColTextSoft, FontFamily: view.FontUI, LineHeight: 18}}>{s}</Text>
+			                  </Box>
+		                  </Row>)
+	}
+	return <view.Panel>{...out}</view.Panel>
+}

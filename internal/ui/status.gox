@@ -1,0 +1,55 @@
+package ui
+
+import (
+	"github.com/xmhrnx/anyfile/internal/explore"
+	"github.com/xmhrnx/anyfile/internal/oodle"
+	"github.com/xmhrnx/anyfile/internal/platform"
+	"github.com/xmhrnx/anyfile/internal/session"
+	"github.com/xmhrnx/anyfile/internal/tools"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// --- status bar -------------------------------------------------------------------
+
+func (u *UI) statusBar(root *session.Node) giode.Element {
+	status := func(name string, ok bool) giode.Element {
+		c, ic := view.ColSuccess, "check"
+		if !ok {
+			c, ic = view.ColFaint, "x"
+		}
+		return <Row style={{Gap: 4, Align: "center", Wrap: "nowrap"}}>
+			       <view.Glyph name={ic} color={c} size={11} />
+			       <Text style={{FontSize: 11.5, Color: c, FontFamily: view.FontUI}}>{name}</Text>
+		       </Row>
+	}
+	engines := []giode.Element{<Text style={{FontSize: 11.5, Color: view.ColFaint, FontFamily: view.FontUI}}>{tr("Engines")}</Text>}
+	// The Mac App Store build has only the built-in engines.
+	if !platform.Sandboxed() {
+		for _, t := range tools.All() {
+			engines = append(engines, status(t.Name, t.Found()))
+		}
+		// Oodle comes with games, so whether it's available depends on
+		// where the opened file lives.
+		near := ""
+		if root != nil {
+			near = root.Local
+		}
+		engines = append(engines, status("Oodle", oodle.Find(near) != ""))
+	}
+	engines = append(engines, status(tr("Built-in (signatures, carver, {count} engines)", "count", explore.EngineCount()), true))
+	if platform.Sandboxed() {
+		engines = append(engines, u.moreEngines)
+	}
+	right := <Text style={{FontSize: 11.5, Color: view.ColFaint, FontFamily: view.FontUI}}>{"AnyFile " + u.version + " · " + tr("Drop a file anywhere in the window")}</Text>
+	if !platform.FileDropSupported() {
+		right = <Text style={{FontSize: 11.5, Color: view.ColFaint, FontFamily: view.FontUI}}>{"AnyFile " + u.version + " · " + tr("Use Open file to inspect a file")}</Text>
+	}
+	if root != nil {
+		right = <Text style={{FontSize: 11.5, Color: view.ColFaint, FontFamily: view.FontUI, MaxLines: 1, TextOverflow: "ellipsis"}}>{root.Local}</Text>
+	}
+	return <Row style={{Width: "fill", Height: 28, Align: "center", Justify: "space-between", Padding: "0 14", Background: view.ColSidebar, Wrap: "nowrap"}}>
+		       <Row style={{Gap: 14, Align: "center", Wrap: "nowrap"}}>{...engines}</Row>
+		       <Box style={{MaxWidth: 520}}>{right}</Box>
+	       </Row>
+}

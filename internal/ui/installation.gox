@@ -1,0 +1,124 @@
+package ui
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/anyfile/internal/install"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// status describes where the engine stands: a chip and a detail line.
+func (ei *engineInstall) status() (giode.Element, string) {
+	ts := engineTools(ei.e.ID)
+	m, managed := ei.e.Installed()
+	switch {
+	case ei.busy:
+		return <view.Pill label={tr("Installing")} color={view.ColAccent} iconName="download" />, ""
+	case ei.found() && managed && ts[0].Managed():
+		return <view.Pill label={tr("Installed by AnyFile")} color={view.ColSuccess} iconName="check" />, m.Version
+	case ei.found():
+		return <view.Pill label={tr("Found")} color={view.ColSuccess} iconName="check" />, ts[0].Path
+	case ei.e.Unsupported() != "":
+		return <view.Pill label={tr("Not available")} color={view.ColFaint} iconName="x" />, ei.e.Unsupported()
+	default:
+		return <view.Pill label={tr("Not installed")} color={view.ColWarning} iconName="alert" />, tr("Downloads about {size} MB from {source}.", "size", ei.e.SizeMB, "source", ei.e.Source)
+	}
+}
+
+// view is the engine's status, progress and buttons, for the settings
+// page.
+func (ei *engineInstall) view() giode.Element {
+	c, detail := ei.status()
+	_, managed := ei.e.Installed()
+	supported := ei.e.Unsupported() == ""
+	if managed {
+		ei.install.Label(tr("Update"))
+	} else {
+		ei.install.Label(tr("Install"))
+	}
+	line := <Row style={{Width: "fill", Gap: 10, Align: "center", Wrap: "nowrap"}}>
+		        {c}
+		        <Box style={{FlexGrow: 1, Width: "fill"}}>
+			        <Text style={{FontSize: 12, Color: view.ColMuted, FontFamily: view.FontUI, MaxLines: 1, TextOverflow: "ellipsis"}}>{detail}</Text>
+		        </Box>
+		        <Row style={{Gap: 8, Align: "center", Wrap: "nowrap"}}>
+			        <Visible if={ei.busy}>{ei.cancelBtn}</Visible>
+			        <Visible if={!ei.busy && supported}>
+				        <Visible if={managed}>{ei.remove}</Visible>
+				        {ei.install}
+			        </Visible>
+		        </Row>
+	        </Row>
+	return <Stack style={{Width: "fill", Gap: 8}}>
+		       {line}
+		       <Visible if={ei.busy}>
+			       <ei.progressView />
+		       </Visible>
+		       <Visible if={ei.err != ""}>
+			       <Row style={{Gap: 6, Align: "center"}}>
+				       <view.Glyph name="alert" color={view.ColDanger} size={13} />
+				       <Text style={{FontSize: 12, Color: view.ColDanger, FontFamily: view.FontUI, LineHeight: 17}}>{ei.err}</Text>
+			       </Row>
+		       </Visible>
+	       </Stack>
+}
+
+// progressView is a spinner, the current step and, when the size is
+// known, a meter.
+func (ei *engineInstall) progressView() giode.Element {
+	p := ei.prog
+	step := p.Step
+	if p.Total > 0 {
+		step += "  " + tr("{done} of {total} MB", "done", fmt.Sprintf("%.1f", float64(p.Done)/(1<<20)), "total", fmt.Sprintf("%.1f", float64(p.Total)/(1<<20)))
+	}
+	return <Row style={{Width: "fill", Gap: 10, Align: "center", Wrap: "nowrap"}}>
+		       <Spinner style={{Width: 13, Height: 13, Color: view.ColAccent}} />
+		       <Visible if={p.Total > 0}>
+			       <view.Meter frac={float32(p.Done) / float32(p.Total)} color={view.ColAccent} width={160} />
+		       </Visible>
+		       <Text style={{FontSize: 12, Color: view.ColTextSoft, FontFamily: view.FontUI, MaxLines: 1, TextOverflow: "ellipsis"}}>{step}</Text>
+	       </Row>
+}
+
+// inspectorOffer is the install button, or the progress, the inspector
+// shows on a card for a missing engine; nil when there's nothing to
+// offer.
+func (u *UI) inspectorOffer(id string) giode.Element {
+	ei := u.engines[id]
+	switch {
+	case ei == nil, ei.e.Unsupported() != "":
+		return nil
+	case ei.busy:
+		return ei.progressView()
+	default:
+		return <Row style={{Gap: 8, Align: "center"}}>{ei.inspectorBtn}</Row>
+	}
+}
+
+// installHint ends a "not installed" note, depending on whether AnyFile
+// offers to install the engine here.
+func installHint(offer giode.Element) string {
+	if offer != nil {
+		return tr("AnyFile can install it, or you can set its path in Settings.")
+	}
+	return tr("Set its path in Settings if you have a copy.")
+}
+
+func newEngineInstalls(u *UI) map[string]*engineInstall {
+	out := map[string]*engineInstall{}
+	for _, e := range install.Engines {
+		ei := &engineInstall{e: e}
+		ei.install = <ActionButton iconName="download" label="Install" kind={btnSecondary} onClick={func() { u.startInstall(ei) }} />
+		ei.inspectorBtn = <ActionButton iconName="download" label="" kind={btnSecondary} onClick={func() { u.startInstall(ei) }} />
+		appText.add(func() { ei.inspectorBtn.Label(tr("Install {name}", "name", e.Name)) })
+		ei.remove = <ActionButton iconName="x" label="Remove" kind={btnGhost} onClick={func() { u.removeEngine(ei) }} />
+		ei.cancelBtn = <ActionButton iconName="x" label="Cancel" kind={btnGhost} onClick={func() {
+			               if ei.cancel != nil {
+				               ei.cancel()
+			               }
+		               }} />
+		out[e.ID] = ei
+	}
+	return out
+}

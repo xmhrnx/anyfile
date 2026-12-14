@@ -1,0 +1,58 @@
+package ui
+
+import (
+	"github.com/xmhrnx/anyfile/internal/platform"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// --- empty state ----------------------------------------------------------------
+
+func (u *UI) emptyState() giode.Element {
+	features := []struct{ ic, title, text string }{
+		{"scan", "Identifies anything", "Signatures, structure probes and TrID, plus its own heuristics when those fail."},
+		{"layers", "Explores inside", "Archives, Office files, PDFs, installers, mail, disc images, media streams, blobs."},
+		{"external", "Opens in your apps", "Every item opens in the viewer your system uses for its real type."},
+	}
+	if platform.Sandboxed() {
+		// The Mac App Store build has no TrID, and no FFmpeg for media
+		// streams.
+		features[0].text = "Signatures and structure probes, plus its own heuristics when those fail."
+		features[1].text = "Archives, Office files, PDFs, installers, mail, disc images, blobs."
+	}
+	var cards []giode.Element
+	for _, f := range features {
+		f.title, f.text = tr(f.title), tr(f.text)
+		cards = append(cards, <Box style={{FlexDirection: "column", Gap: 8, Width: 230, Height: 200, Padding: 16, Background: view.ColSurface, BorderRadius: 12, BorderWidth: 1, BorderColor: view.ColBorder}}>
+			                      <Box style={{Padding: 8, Background: view.ColAccentDim, BorderRadius: 9}}>
+				                      <view.Glyph name={f.ic} color={view.ColAccent} size={18} />
+			                      </Box>
+			                      <Text style={{FontSize: 14, Color: view.ColText, FontFamily: view.FontUI, FontWeight: "bold"}}>{f.title}</Text>
+			                      <Text style={{FontSize: 12.5, Color: view.ColMuted, FontFamily: view.FontUI, LineHeight: 18}}>{f.text}</Text>
+		                      </Box>)
+	}
+	return <Stack style={{Width: "fill", Height: "fill", Align: "center", Justify: "center", Gap: 28}}>
+		       {u.dropZone}
+		       <Row style={{Gap: 16, Justify: "center", Wrap: "nowrap"}}>{...cards}</Row>
+	       </Stack>
+}
+
+func (u *UI) dropZoneView(s giode.PressState) giode.Element {
+	border, bg := view.ColBorderHi, view.ColSurface
+	if s.Hovered || s.Focused {
+		border, bg = view.ColAccent, "#151c2c"
+	}
+	hint := tr("or choose one, and AnyFile will tell you what it really is and what's inside")
+	title := tr("Drop any file here")
+	if !platform.FileDropSupported() {
+		title, hint = tr("Open any file"), tr("AnyFile will tell you what it really is and what's inside")
+	}
+	return <Box style={{FlexDirection: "column", Align: "center", Justify: "center", Gap: 14, Width: 720, Height: 260, Background: bg, BorderRadius: 20, BorderWidth: 2, BorderColor: border}}>
+		       <Box style={{Padding: 16, BorderRadius: 18, BackgroundGradient: giode.Linear(135, "#7c83ff33", "#22d3ee22")}}>
+			       <view.Glyph name="upload" color={view.ColAccent2} size={34} />
+		       </Box>
+		       <Text style={{FontSize: 22, Color: view.ColText, FontFamily: view.FontUI, FontWeight: "bold"}}>{title}</Text>
+		       <Text style={{FontSize: 13.5, Color: view.ColMuted, FontFamily: view.FontUI}}>{hint}</Text>
+		       {u.emptyOpenBtn}
+	       </Box>
+}

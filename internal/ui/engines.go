@@ -3,13 +3,11 @@ package ui
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/xmhrnx/anyfile/internal/install"
 	"github.com/xmhrnx/anyfile/internal/platform"
 	"github.com/xmhrnx/anyfile/internal/tools"
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/button"
+	"github.com/xmhrnx/giode/v2/ui/components/button"
 )
 
 // engineInstall is the in-app installer of one engine: its buttons and,
@@ -26,24 +24,6 @@ type engineInstall struct {
 	cancel context.CancelFunc
 	prog   install.Progress
 	err    string
-}
-
-func newEngineInstalls(u *UI) map[string]*engineInstall {
-	out := map[string]*engineInstall{}
-	for _, e := range install.Engines {
-		ei := &engineInstall{e: e}
-		ei.install = newBtn("download", "Install", btnSecondary, func() { u.startInstall(ei) })
-		ei.inspectorBtn = newBtn("download", "", btnSecondary, func() { u.startInstall(ei) })
-		appText.add(func() { ei.inspectorBtn.Label(tr("Install {name}", "name", e.Name)) })
-		ei.remove = newBtn("x", "Remove", btnGhost, func() { u.removeEngine(ei) })
-		ei.cancelBtn = newBtn("x", "Cancel", btnGhost, func() {
-			if ei.cancel != nil {
-				ei.cancel()
-			}
-		})
-		out[e.ID] = ei
-	}
-	return out
 }
 
 // engineTools are the tools an engine's install provides.
@@ -150,94 +130,4 @@ func (u *UI) anyMissing() bool {
 		}
 	}
 	return false
-}
-
-// status describes where the engine stands: a chip and a detail line.
-func (ei *engineInstall) status() (giode.Element, string) {
-	ts := engineTools(ei.e.ID)
-	m, managed := ei.e.Installed()
-	switch {
-	case ei.busy:
-		return chip(tr("Installing"), colAccent, "download"), ""
-	case ei.found() && managed && ts[0].Managed():
-		return chip(tr("Installed by AnyFile"), colSuccess, "check"), m.Version
-	case ei.found():
-		return chip(tr("Found"), colSuccess, "check"), ts[0].Path
-	case ei.e.Unsupported() != "":
-		return chip(tr("Not available"), colFaint, "x"), ei.e.Unsupported()
-	default:
-		return chip(tr("Not installed"), colWarning, "alert"), tr("Downloads about {size} MB from {source}.", "size", ei.e.SizeMB, "source", ei.e.Source)
-	}
-}
-
-// view is the engine's status, progress and buttons, for the settings
-// page.
-func (ei *engineInstall) view() giode.Element {
-	c, detail := ei.status()
-	_, managed := ei.e.Installed()
-	var btns []giode.Element
-	switch {
-	case ei.busy:
-		btns = append(btns, ei.cancelBtn)
-	case ei.e.Unsupported() != "":
-	case managed:
-		ei.install.Label(tr("Update"))
-		btns = append(btns, ei.remove, ei.install)
-	default:
-		ei.install.Label(tr("Install"))
-		btns = append(btns, ei.install)
-	}
-	line := giode.Row(giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
-		c,
-		giode.Box(giode.Styles{FlexGrow: 1, Width: -1},
-			giode.Text(detail, txtw(12, colMuted, giode.Styles{MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}))),
-		giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}, btns...),
-	)
-	kids := []giode.Element{line}
-	if ei.busy {
-		kids = append(kids, ei.progressView())
-	}
-	if ei.err != "" {
-		kids = append(kids, giode.Row(giode.Styles{Gap: 6, Align: giode.AlignCenter},
-			icon("alert", colDanger, 13), giode.Text(ei.err, txtw(12, colDanger, giode.Styles{LineHeight: 17}))))
-	}
-	return giode.Stack(giode.Styles{Width: -1, Gap: 8}, kids...)
-}
-
-// progressView is a spinner, the current step and, when the size is
-// known, a meter.
-func (ei *engineInstall) progressView() giode.Element {
-	p := ei.prog
-	step := p.Step
-	kids := []giode.Element{giode.Spinner(giode.Styles{Width: 13, Height: 13, Color: colAccent})}
-	if p.Total > 0 {
-		step += "  " + tr("{done} of {total} MB", "done", fmt.Sprintf("%.1f", float64(p.Done)/(1<<20)), "total", fmt.Sprintf("%.1f", float64(p.Total)/(1<<20)))
-		kids = append(kids, bar(float32(p.Done)/float32(p.Total), colAccent, 160))
-	}
-	kids = append(kids, giode.Text(step, txtw(12, colTextSoft, giode.Styles{MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})))
-	return giode.Row(giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}, kids...)
-}
-
-// inspectorOffer is the install button, or the progress, the inspector
-// shows on a card for a missing engine; nil when there's nothing to
-// offer.
-func (u *UI) inspectorOffer(id string) giode.Element {
-	ei := u.engines[id]
-	switch {
-	case ei == nil, ei.e.Unsupported() != "":
-		return nil
-	case ei.busy:
-		return ei.progressView()
-	default:
-		return giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter}, ei.inspectorBtn)
-	}
-}
-
-// installHint ends a "not installed" note, depending on whether AnyFile
-// offers to install the engine here.
-func installHint(offer giode.Element) string {
-	if offer != nil {
-		return tr("AnyFile can install it, or you can set its path in Settings.")
-	}
-	return tr("Set its path in Settings if you have a copy.")
 }

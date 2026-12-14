@@ -9,10 +9,8 @@ import (
 	"time"
 
 	"github.com/xmhrnx/anyfile/internal/platform"
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/open"
-	"github.com/xmhrnx/giode/system/update"
-	"github.com/xmhrnx/giode/ui/components/button"
+	"github.com/xmhrnx/giode/v2/system/update"
+	"github.com/xmhrnx/giode/v2/ui/components/button"
 )
 
 const (
@@ -41,13 +39,6 @@ type updates struct {
 	err    string
 
 	check, get *button.Button
-}
-
-func newUpdates(u *UI) *updates {
-	up := &updates{u: u}
-	up.check = newBtn("reset", "Check now", btnSecondary, func() { up.run(true) })
-	up.get = newBtn("download", "Download", btnPrimary, func() { u.openURL(releasesURL) })
-	return up
 }
 
 // enabled reports whether this copy updates itself from GitHub rather
@@ -109,41 +100,4 @@ func latestRelease() (string, error) {
 		return "", errors.New("GitHub listed no release")
 	}
 	return rel.Tag, nil
-}
-
-// view is the Updates card's status line and buttons.
-func (up *updates) view() giode.Element {
-	var line string
-	c := colMuted
-	switch up.state {
-	case updChecking:
-		line = tr("Checking for updates…")
-	case updLatest:
-		line, c = tr("You have the latest version."), colSuccess
-	case updAvailable:
-		line, c = tr("AnyFile {version} is available.", "version", up.latest), colAccent2
-	case updFailed:
-		line, c = tr("Could not check for updates: {err}", "err", up.err), colDanger
-	}
-	left := []giode.Element{giode.Text(tr("You have AnyFile {version}.", "version", up.u.version), txtw(13.5, colText, giode.Styles{FontWeight: giode.FontWeightMedium}))}
-	if line != "" {
-		left = append(left, giode.Text(line, txtw(12, c, giode.Styles{LineHeight: 17})))
-	}
-	btns := []giode.Element{up.check}
-	if up.state == updAvailable {
-		btns = append(btns, up.get)
-	}
-	return giode.Row(giode.Styles{Width: -1, Gap: 18, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(0, 4)},
-		giode.Stack(giode.Styles{FlexGrow: 1, Width: -1, Gap: 3}, left...),
-		giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}, btns...),
-	)
-}
-
-// openURL opens a web page in the browser, off the UI goroutine.
-func (u *UI) openURL(url string) {
-	go func() {
-		if err := open.URL(context.Background(), u.app, url); err != nil {
-			u.app.Post(func() { u.toast("error", tr("Could not open {url}: {err}", "url", url, "err", err)) })
-		}
-	}()
 }

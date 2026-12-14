@@ -56,10 +56,10 @@ Translations live in `internal/locales/<language>.json` and are keyed by the Eng
 
 ## Build and run
 
-AnyFile is built with the [giode CLI](https://github.com/xmhrnx/giode-cli), configured by `giode.toml`:
+AnyFile is built with the [giode CLI](https://github.com/xmhrnx/giode/tree/main/cli), configured by `giode.toml`:
 
 ```bash
-go install github.com/xmhrnx/giode-cli/cmd/giode@latest
+go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.23-alpha.1
 ```
 
 ```bash
@@ -72,7 +72,7 @@ giode run
 giode build windows windows-installer
 ```
 
-Use `macos` or `dmg` on a Mac and `linux`, `deb` or `rpm` on Linux (Gio needs cgo there). `giode doctor` lists what each target needs; the Windows installer needs [NSIS](https://nsis.sourceforge.io). Without the CLI, `go build -ldflags="-H windowsgui" ./cmd/anyfile` still works, minus the icon and version info.
+Use `macos` or `dmg` on a Mac and `linux`, `deb` or `rpm` on Linux (Gio needs cgo there). `giode doctor` lists what each target needs; the Windows installer needs [NSIS](https://nsis.sourceforge.io). The desktop views use [GOX](https://github.com/xmhrnx/giode/blob/main/docs/gox.md). Use the pinned CLI for desktop builds and tests because Go alone ignores `.gox` files. Screen layouts live in `internal/ui`, shared components in `internal/ui/view`, and font registration and assets in `internal/ui/fonts`. The CLI generates Go in a temporary overlay during compilation.
 
 You can also drop a file onto the window or use **Open file**. To test the engines without the UI:
 
@@ -83,7 +83,8 @@ go run ./cmd/anyprobe -depth 3 path/to/file
 Useful flags: `-limit N` extracts at most N entries per container (`-1` only prints a summary), `-match Audio/` filters entries by path, `-out DIR` keeps the extracted files, and `-deep` runs the signature carver instead of the format engines.
 
 ```bash
-go test ./...
+giode fmt -check .
+giode test ./...
 ```
 
 The engine installers have a test that downloads every engine, for this computer and the others, to check that their sources still match:

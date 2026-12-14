@@ -1,0 +1,53 @@
+package view
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/i18n"
+)
+
+// Pill is a small rounded label tinted with color.
+func Pill(label, color string, iconName string) giode.Element {
+	c := <Chip props={label} style={{Background: color + "1f", BorderColor: color + "40", Color: color, FontSize: 11.5, Padding: "3 9", Gap: 5}} />
+	if iconName != "" {
+		c.Icon(<Glyph name={iconName} color={color} size={12} />)
+	}
+	return c
+}
+
+// Panel is a rounded panel.
+func Panel(kids ...giode.Element) giode.Element {
+	return <Box style={{FlexDirection: "column", Width: "fill", Gap: 12, Padding: 18, Background: ColSurface, BorderRadius: 14, BorderWidth: 1, BorderColor: ColBorder}}>{...kids}</Box>
+}
+
+// SectionTitle heads a card; s is translated.
+func SectionTitle(iconName, s string) giode.Element {
+	return <Row style={{Align: "center", Gap: 8, Wrap: "nowrap"}}>
+		       <Glyph name={iconName} color={ColMuted} size={15} />
+		       <Text style={{FontSize: 12, Color: ColMuted, FontFamily: FontUI, FontWeight: "semibold", TextTransform: "uppercase"}}>{i18n.Intl(s)}</Text>
+	       </Row>
+}
+
+// KeyValue is one "label  value" line; the label is translated.
+func KeyValue(k, v string, mono bool) giode.Element {
+	return <Row style={{Width: "fill", Gap: 12, Align: "start", Wrap: "nowrap"}}>
+		       <Box style={{Width: 132}}>
+			       <Text style={{FontSize: 13, Color: ColMuted, FontFamily: FontUI}}>{i18n.Intl(k)}</Text>
+		       </Box>
+		       <Box style={{FlexGrow: 1, Width: "fill"}}>
+			       <Visible if={mono}>
+				       <Text style={{FontSize: 12, Color: ColText, FontFamily: FontMono}}>{v}</Text>
+			       </Visible>
+			       <Visible if={!mono}>
+				       <Text style={{FontSize: 13, Color: ColText, FontFamily: FontUI}}>{v}</Text>
+			       </Visible>
+		       </Box>
+	       </Row>
+}
+
+// Meter is a slim horizontal meter.
+func Meter(frac float32, color string, width int) giode.Element {
+	frac = max(0, min(1, frac))
+	return <Box style={{Width: width, Height: 6, Background: "#ffffff12", BorderRadius: 3, Overflow: "hidden"}}>
+		       <Box style={{Width: max(1, int(float32(width)*frac)), Height: 6, Background: color, BorderRadius: 3}} />
+	       </Box>
+}

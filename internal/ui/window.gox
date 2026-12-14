@@ -1,0 +1,49 @@
+package ui
+
+import (
+	"github.com/xmhrnx/anyfile/internal/session"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (u *UI) view() giode.Element {
+	appText.update()
+	giode.Shortcuts(
+		giode.Shortcut("Ctrl+Tab", func() { u.strip.SelectNext(1) }),
+		giode.Shortcut("Ctrl+Shift+Tab", func() { u.strip.SelectNext(-1) }),
+		giode.Shortcut("Mod+W", func() {
+			if u.active != nil && !u.showSettings {
+				u.closeTab(u.active)
+			}
+		}),
+	)
+	t := u.active
+	var root *session.Node
+	if t != nil && !u.showSettings {
+		root = t.sess.Root()
+	}
+	return <Stack style={{Width: "fill", Height: "fill", Background: view.ColBg}}>
+		       <u.toolbar />
+		       <Box style={{Width: "fill", FlexGrow: 1}}>
+			       <Visible if={u.showSettings}>
+				       <u.settings.view />
+			       </Visible>
+			       <Visible if={!u.showSettings && t == nil}>
+				       <u.emptyState />
+			       </Visible>
+			       <Visible if={!u.showSettings && t != nil}>
+				       <Row style={{Width: "fill", Height: "fill", Wrap: "nowrap"}}>
+					       <Box style={{Width: 400, Height: "fill", Background: view.ColSidebar}}>
+						       <t.tree.view />
+					       </Box>
+					       <Box style={{Width: 1, Height: "fill", Background: view.ColBorder}} />
+					       <Box style={{FlexGrow: 1, Width: "fill", Height: "fill"}}>
+						       <u.inspector.view sel={t.sess.Selected()} />
+					       </Box>
+				       </Row>
+			       </Visible>
+		       </Box>
+		       <u.statusBar root={root} />
+		       {u.toasts}
+	       </Stack>
+}

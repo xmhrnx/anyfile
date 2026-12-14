@@ -1,0 +1,85 @@
+package ui
+
+import (
+	"github.com/xmhrnx/anyfile/internal/detect"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (t *treeView) view() giode.Element {
+	root := t.sess.Root()
+	if root == nil {
+		return <Box />
+	}
+	t.text.update()
+	t.refilter(root)
+	total := countFiles(root)
+	count := tr("{count} items", "count", total)
+	if t.opts.filtering() {
+		count = tr("{hits} of {total}", "hits", t.hits, "total", total)
+	}
+	header := <Row style={{Width: "fill", Align: "center", Justify: "space-between", Padding: "14 16 8 18", Wrap: "nowrap"}}>
+		          <view.SectionTitle iconName="layers" s="Contents" />
+		          <Text style={{FontSize: 11.5, Color: view.ColFaint, FontFamily: view.FontUI}}>{count}</Text>
+	          </Row>
+	toolbar := <Stack style={{Width: "fill", Gap: 8, Padding: "0 14 10 14"}}>
+		           <Box style={{Width: "fill"}}>{t.search}</Box>
+		           <Row style={{Width: "fill", Gap: 6, Align: "center", Wrap: "nowrap"}}>
+			           <Box style={{FlexGrow: 1, Width: "fill"}}>{t.group}</Box>
+			           <Box style={{FlexGrow: 1, Width: "fill"}}>{t.sortBy}</Box>
+			           {t.sortDir}
+		           </Row>
+	           </Stack>
+	empty := t.opts.filtering() && t.hits == 0
+	return <Stack style={{Width: "fill", Height: "fill"}}>
+		       {header}
+		       {toolbar}
+		       <Divider style={{Color: view.ColBorder}} />
+		       <Box style={{Width: "fill", FlexGrow: 1, Padding: "6 4 8 8"}}>
+			       <Visible if={empty}>
+				       <Box style={{Width: "fill", Padding: 18}}>
+					       <Text style={{FontSize: 12.5, Color: view.ColMuted, FontFamily: view.FontUI}}>{tr("No files match the filter.")}</Text>
+				       </Box>
+			       </Visible>
+			       <Visible if={!empty}>{t.tree}</Visible>
+		       </Box>
+	       </Stack>
+}
+
+// row draws one node's content; the tree adds indentation, the arrow
+// and the selection background.
+func (t *treeView) row(tn giode.TreeNode, s giode.TreeRowState) giode.Element {
+	n := tn.(*treeNode).n
+	cat := n.Category()
+	c := view.CatColor(cat)
+	nameColor := view.ColTextSoft
+	if s.Selected {
+		nameColor = view.ColText
+	}
+	weight := giode.FontWeightNormal
+	if n.IsRoot() {
+		weight = giode.FontWeightBold
+	}
+	sizeColor := view.ColFaint
+	if s.Selected {
+		sizeColor = view.ColTextSoft
+	}
+	badge := badgeFor(n)
+	return <Row style={{Width: "fill", Align: "center", Gap: 7, Wrap: "nowrap", Padding: "0 0 0 2"}}>
+		       <view.Glyph name={view.CatIcon(cat)} color={c} size={16} />
+		       <Box style={{FlexGrow: 1, Width: "fill", Padding: "0 0 0 2"}}>
+			       <Text style={{FontFamily: view.FontUI, FontSize: 13, Color: nameColor, FontWeight: weight, MaxLines: 1, TextOverflow: "ellipsis"}}>{n.Name}</Text>
+		       </Box>
+		       <Visible if={n.Busy != ""}>
+			       <Spinner style={{Width: 13, Height: 13, Color: view.ColAccent}} />
+		       </Visible>
+		       <Visible if={n.Busy == "" && !n.Dir && badge != ""}>
+			       <Badge props={badge} style={{Background: c + "26", Color: c, FontSize: 10}} />
+		       </Visible>
+		       <Visible if={n.Size >= 0}>
+			       <Box style={{Width: 62}}>
+				       <Text style={{FontFamily: view.FontUI, FontSize: 11.5, Color: sizeColor, TextAlign: "end"}}>{detect.HumanSize(n.Size)}</Text>
+			       </Box>
+		       </Visible>
+	       </Row>
+}

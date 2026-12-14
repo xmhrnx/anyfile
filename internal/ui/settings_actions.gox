@@ -1,0 +1,13 @@
+package ui
+
+func (sp *settingsPage) initActions() {
+	u := sp.u
+	sp.reset = <ActionButton iconName="reset" label="Reset to defaults" kind={btnGhost} onClick={sp.resetDefaults} />
+	sp.showFile = <ActionButton iconName="reveal" label="Show settings file" kind={btnGhost} onClick={showSettingsFile} />
+	sp.done = <ActionButton iconName="check" label="Done" kind={btnPrimary} onClick={func() { u.showSettings = false }} />
+	sp.menuAdd = <ActionButton iconName="check" label="Add" kind={btnSecondary} onClick={func() { sp.changeMenu(true) }} />
+	sp.menuRemove = <ActionButton iconName="x" label="Remove" kind={btnGhost} onClick={func() { sp.changeMenu(false) }} />
+	sp.installAll = <ActionButton iconName="download" label="Install missing engines" kind={btnPrimary} onClick={u.installMissing} />
+	sp.donate = <ActionButton iconName="external" label="Donate on Ko-fi" kind={btnSecondary} onClick={func() { u.openURL(donateURL) }} />
+	sp.github = <ActionButton iconName="external" label="Get AnyFile from GitHub" kind={btnPrimary} onClick={func() { u.openURL(releasesURL) }} />
+}

@@ -1,0 +1,99 @@
+// Package view provides AnyFile’s shared GOX components and theme.
+package view
+
+import (
+	"github.com/xmhrnx/anyfile/internal/detect"
+	"github.com/xmhrnx/anyfile/internal/ui/fonts"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Palette: a deep slate canvas with an indigo→cyan accent.
+const (
+	ColBg        = "#0a0e16"
+	ColSidebar   = "#0e131d"
+	ColSurface   = "#121926"
+	ColSurface2  = "#172031"
+	ColRaised    = "#1c2639"
+	ColBorder    = "#222d42"
+	ColBorderHi  = "#2f3d58"
+	ColText      = "#e7edf7"
+	ColTextSoft  = "#b9c3d4"
+	ColMuted     = "#7d8aa3"
+	ColFaint     = "#56627a"
+	ColAccent    = "#7c83ff"
+	ColAccent2   = "#22d3ee"
+	ColAccentDim = "#7c83ff26"
+	ColSuccess   = "#34d399"
+	ColWarning   = "#fbbf24"
+	ColDanger    = "#f87171"
+)
+
+const (
+	// FontUI is the interface font: Segoe UI on Windows, Noto Sans
+	// elsewhere (fonts.Load). The name is AnyFile's own so it never
+	// matches a system font: one that isn't registered falls back to
+	// the system's fonts before the bundled ones.
+	FontUI   = fonts.Family
+	FontMono = "Go Mono"
+)
+
+// CatColor gives every category its own hue.
+func CatColor(c detect.Category) string {
+	switch c {
+	case detect.CatArchive, detect.CatCompressed:
+		return "#f5b041"
+	case detect.CatDocument:
+		return "#60a5fa"
+	case detect.CatSpreadsheet:
+		return "#34d399"
+	case detect.CatPresentation:
+		return "#fb923c"
+	case detect.CatImage:
+		return "#f472b6"
+	case detect.CatAudio:
+		return "#a78bfa"
+	case detect.CatVideo:
+		return "#f87171"
+	case detect.CatExecutable:
+		return "#22d3ee"
+	case detect.CatFont:
+		return "#2dd4bf"
+	case detect.CatDatabase:
+		return "#facc15"
+	case detect.CatText:
+		return "#cbd5e1"
+	case detect.CatCode:
+		return "#38bdf8"
+	case detect.CatDiskImage:
+		return "#c084fc"
+	case detect.CatEmail:
+		return "#4ade80"
+	case detect.CatCrypto, detect.CatEncrypted:
+		return "#fda4af"
+	case "Folder":
+		return "#94a3b8"
+	}
+	return "#8b98ad"
+}
+
+// ApplyTheme switches giode to dark mode with AnyFile's palette, so
+// components styled with theme tokens (the tree, toasts, copy buttons)
+// match the hand-styled ones.
+func ApplyTheme() {
+	giode.SetPalette(giode.ModeDark, giode.Palette{
+		Primary:    ColAccent,
+		Secondary:  ColTextSoft,
+		Background: ColBg,
+		Surface:    ColRaised,
+		Text:       ColText,
+		Border:     ColBorderHi,
+		OnPrimary:  "#ffffff",
+		Muted:      ColMuted,
+		Accent:     ColAccent2,
+		Success:    ColSuccess,
+		Warning:    ColWarning,
+		Danger:     ColDanger,
+		Info:       ColAccent2,
+	})
+	giode.SetMode(giode.ModeDark)
+}

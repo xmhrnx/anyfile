@@ -1,0 +1,107 @@
+package ui
+
+import (
+	"runtime"
+
+	"github.com/xmhrnx/anyfile/internal/platform"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (sp *settingsPage) view() giode.Element {
+	return <Box style={{Width: "fill", Height: "fill", Padding: "0 4 0 0"}}>{sp.scroll}</Box>
+}
+
+func (sp *settingsPage) content() giode.Element {
+	external := !platform.Sandboxed()
+	return <Box style={{Width: "fill", Justify: "center", Padding: "22 26 30 26"}}>
+		       <Stack style={{Width: "fill", MaxWidth: 860, Gap: 16}}>
+			       <Row style={{Width: "fill", Gap: 18, Align: "center", Wrap: "nowrap"}}>
+				       <Stack style={{FlexGrow: 1, Width: "fill", Gap: 4}}>
+					       <Text style={{FontSize: 22, Color: view.ColText, FontFamily: view.FontUI, FontWeight: "bold"}}>{tr("Settings")}</Text>
+					       <Text style={{FontSize: 13, Color: view.ColMuted, FontFamily: view.FontUI}}>{tr("Changes apply right away and are saved for next time.")}</Text>
+				       </Stack>
+				       <Row style={{Gap: 8, Align: "center", Wrap: "nowrap"}}>
+					       {sp.showFile}
+					       {sp.reset}
+					       {sp.done}
+				       </Row>
+			       </Row>
+			       <Visible if={!external}>
+				       <view.Panel>
+					       <view.SectionTitle iconName="cpu" s="More engines" />
+					       <Text style={{FontSize: 12.5, Color: view.ColMuted, FontFamily: view.FontUI, LineHeight: 18}}>{tr("This copy is from the Mac App Store, so it uses only AnyFile's built-in engines. Apple doesn't let App Store apps install other programs, so 7-Zip, FFmpeg, Magika and TrID aren't available here.")}</Text>
+					       <Text style={{FontSize: 12.5, Color: view.ColMuted, FontFamily: view.FontUI, LineHeight: 18}}>{tr("The free download from GitHub can install them. It then opens rar, 7z and cab archives, disk images and installers, lists and saves the streams in media files, and identifies thousands more file types.")}</Text>
+					       <Row>{sp.github}</Row>
+				       </view.Panel>
+			       </Visible>
+			       <view.Panel>
+				       <view.SectionTitle iconName="settings" s="General" />
+				       <sp.row label="Language" help="The language of AnyFile's interface. File types and the engines' own reports stay in English." control={sp.language} err="" />
+			       </view.Panel>
+			       <view.Panel>
+				       <view.SectionTitle iconName="scan" s="Identification" />
+				       <sp.numberRow key="head_kb" label="Bytes read from each file" help="The start of a file holds its signature. The disc-image check reads up to 36 KB in, so 40 KB is the minimum. Larger samples help tell text formats apart." />
+				       <sp.numberRow key="entropy_sample_mb" label="Entropy sample" help="Data sampled across the file to estimate how random it is." />
+				       <Visible if={external}>
+					       <sp.row label="Ask Magika" help="Google's deep-learning model: fast, and strong on text, code and files without a header. Also asked about generic plain text." control={<segmentedBox c={sp.magikaMode} />} err="" />
+					       <sp.row label="Ask TrID" help="TrID has 18,000+ definitions but is slower than the built-in engines." control={<segmentedBox c={sp.tridMode} />} err="" />
+					       <sp.numberRow key="trid_trust_pct" label="Skip Magika and TrID above" help="Built-in confidence at which neither is asked." />
+					       <sp.numberRow key="trid_timeout_sec" label="TrID time limit" help="Give up on TrID after this long." />
+				       </Visible>
+			       </view.Panel>
+			       <view.Panel>
+				       <view.SectionTitle iconName="layers" s="Exploring" />
+				       <sp.numberRow key="prefetch_count" label="Identify in the background" help="Members of a container identified right after it opens, so the tree shows their real types." />
+				       <sp.numberRow key="prefetch_max_mb" label="Background size limit" help="Larger members are identified when you select them." />
+				       <sp.checkRow key="auto_carve" help={"Used when no format engine understands a file. \"Deep scan\" always works."} />
+				       <sp.numberRow key="carve_limit" label="Embedded objects per scan" help="Most objects a scan reports." />
+				       <sp.numberRow key="max_decompress_mb" label="Decompression memory" help="Memory a zstd stream may use. Raise it if a file reports the decompression limit." />
+				       <sp.numberRow key="max_text_mb" label="Text scanned for encoded files" help="Largest text file searched for base64 and data: URIs." />
+				       <sp.numberRow key="max_mail_mb" label="Largest email" help="Largest .eml, .mht or mailbox explored." />
+				       <sp.numberRow key="max_pdf_mb" label="Largest PDF" help="Largest PDF explored for attachments, images and fonts." />
+			       </view.Panel>
+			       <view.Panel>
+				       <view.SectionTitle iconName="file" s="Files" />
+				       <sp.checkRow key="checksums" help="Hashes are read from the whole file." />
+				       <sp.numberRow key="checksum_max_mb" label="Checksum size limit" help="Skip checksums for larger files. 0 means no limit." />
+				       <sp.pathRow key="temp_dir" label="Extraction folder" help="Where members are extracted while you inspect them. Cleaned up when the tab closes." />
+				       <Visible if={runtime.GOOS != "darwin" && !platform.Packaged()}>
+					       <sp.contextMenuRow />
+				       </Visible>
+			       </view.Panel>
+			       <Visible if={external}>
+				       <view.Panel>
+					       <Row style={{Width: "fill", Align: "center", Justify: "space-between", Wrap: "nowrap"}}>
+						       <view.SectionTitle iconName="cpu" s="Engines" />
+						       <Visible if={sp.u.anyMissing()}>{sp.installAll}</Visible>
+					       </Row>
+					       <Text style={{FontSize: 12.5, Color: view.ColMuted, FontFamily: view.FontUI, LineHeight: 18}}>{tr("AnyFile can download each engine from its publisher and install it for your account only, without administrator rights. Or leave AnyFile to find a copy you already have (environment variable, next to AnyFile, PATH, common install folders), or choose one below.")}</Text>
+					       <sp.engineRow props={"trid", "TrID", "18,000+ format definitions, asked when the built-in engines aren't sure.", "trid_path"} />
+					       <sp.engineRow props={"magika", "Magika", "Google's deep-learning content-type model, strong on text, code and files without a header.", "magika_path"} />
+					       <sp.engineRow props={"7zip", "7-Zip", "Opens 7z, rar, cab, wim, vhd(x), dmg, installers and other archives.", "sevenzip_path"} />
+					       <sp.engineRow props={"ffmpeg", "FFmpeg", "Lists media streams (ffprobe) and copies them out without re-encoding (ffmpeg).", "ffmpeg_path", "ffprobe_path"} />
+					       <sp.pathRow key="oodle_path" label="Oodle" help="oo2core_*_win64.dll, shipped with many games. It is proprietary, so AnyFile can't install it; it also looks in the opened file's folder." />
+				       </view.Panel>
+			       </Visible>
+			       <Visible if={sp.u.updates.enabled()}>
+				       <view.Panel>
+					       <view.SectionTitle iconName="download" s="Updates" />
+					       <sp.u.updates.view />
+					       <sp.checkRow key="check_updates" help="AnyFile asks GitHub for its latest release. Nothing about you or your files is sent." />
+				       </view.Panel>
+			       </Visible>
+			       <Visible if={external}>
+				       <view.Panel>
+					       <view.SectionTitle iconName="sparkles" s="Support AnyFile" />
+					       <sp.row label="Donate" help="AnyFile is free, without ads or tracking. If it helps you, a donation keeps it going." control={sp.donate} err="" />
+				       </view.Panel>
+			       </Visible>
+			       <view.Panel>
+				       <view.SectionTitle iconName="info" s="Open-source licenses" />
+				       <Text style={{FontSize: 12.5, Color: view.ColMuted, FontFamily: view.FontUI, LineHeight: 18}}>{tr("AnyFile is built from these open-source projects. Select one to read its license.")}</Text>
+				       <Box style={{Width: "fill", Height: 300, BorderRadius: 8, BorderWidth: 1, BorderColor: view.ColBorder}}>{sp.licenses}</Box>
+			       </view.Panel>
+		       </Stack>
+	       </Box>
+}

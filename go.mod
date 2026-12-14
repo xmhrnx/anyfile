@@ -7,8 +7,8 @@ require (
 	github.com/go-text/typesetting v0.3.4
 	github.com/klauspost/compress v1.20.3
 	github.com/ulikunitz/xz v0.5.17
-	github.com/xmhrnx/giode v1.0.33-alpha.1.0.20261202151401-3df05f786ee4
-	golang.org/x/sys v0.47.0
+	github.com/xmhrnx/giode/v2 v2.0.23-alpha.1
+	golang.org/x/sys v0.49.0
 )
 
 require (
@@ -23,7 +23,7 @@ require (
 	github.com/srwiley/rasterx v0.0.0-20220730225603-2ab79fcdd4ef // indirect
 	github.com/yuin/goldmark v1.4.13 // indirect
 	golang.org/x/exp/shiny v0.0.0-20250408133849-7e4ce0ab07d0 // indirect
-	golang.org/x/image v0.44.0 // indirect
-	golang.org/x/net v0.50.0 // indirect
-	golang.org/x/text v0.40.0 // indirect
+	golang.org/x/image v0.45.0 // indirect
+	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/text v0.43.0 // indirect
 )

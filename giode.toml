@@ -1,5 +1,5 @@
 # giode.toml configures how the giode CLI builds this app.
-# Reference: https://github.com/xmhrnx/giode-cli#giodetoml
+# Reference: https://github.com/xmhrnx/giode/tree/main/docs/cli
 #
 # The release workflow sets version and the version in ldflags from the
 # release tag; the values here are for local builds.

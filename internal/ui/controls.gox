@@ -1,0 +1,122 @@
+package ui
+
+import (
+	"github.com/xmhrnx/anyfile/internal/locales"
+	"github.com/xmhrnx/anyfile/internal/settings"
+	"github.com/xmhrnx/anyfile/internal/ui/fonts"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/toggle"
+)
+
+func newSettingsPage(u *UI) *settingsPage {
+	sp := &settingsPage{u: u, numbers: map[string]*numberField{}, checks: map[string]*toggle.Switch{}, checkLabels: map[string]string{}, paths: map[string]*pathField{}}
+	sp.scroll = <Scroll props={sp.content} style={{ScrollBar: giode.ScrollBar{ThumbColor: "#ffffff22", Width: 6, Radius: 3}}} />
+	sp.licenses = <LicensesView props={fonts.WithLicenses(licensesJSON)} style={{Color: view.ColText, FontSize: 13}} />
+	field := giode.Styles{Background: view.ColSurface2, Color: view.ColText, BorderColor: view.ColBorderHi, BorderRadius: 8, Padding: giode.SymmetricInset(10, 7), FontSize: 13}
+
+	num := func(key, unit string, get func(settings.Settings) int, set func(*settings.Settings, int)) {
+		f := &numberField{unit: unit, get: get, set: set, lim: settings.Limits[key]}
+		f.in = <giode.Input.Text
+			       props={""}
+			       style={field.With(giode.Styles{Width: 110})}
+			       onChange={func(text string) { sp.changeNumber(f, text) }}
+		       />
+		sp.numbers[key] = f
+	}
+	// The fields' screen-reader labels are set by numberRow.
+	num("head_kb", "KB", func(s settings.Settings) int { return s.HeadKB }, func(s *settings.Settings, v int) { s.HeadKB = v })
+	num("entropy_sample_mb", "MB", func(s settings.Settings) int { return s.EntropySampleMB }, func(s *settings.Settings, v int) { s.EntropySampleMB = v })
+	num("trid_timeout_sec", "seconds", func(s settings.Settings) int { return s.TrIDTimeoutSec }, func(s *settings.Settings, v int) { s.TrIDTimeoutSec = v })
+	num("trid_trust_pct", "%", func(s settings.Settings) int { return int(s.TrIDTrust*100 + 0.5) }, func(s *settings.Settings, v int) { s.TrIDTrust = float64(v) / 100 })
+	num("prefetch_count", "files", func(s settings.Settings) int { return s.PrefetchCount }, func(s *settings.Settings, v int) { s.PrefetchCount = v })
+	num("prefetch_max_mb", "MB", func(s settings.Settings) int { return s.PrefetchMaxMB }, func(s *settings.Settings, v int) { s.PrefetchMaxMB = v })
+	num("carve_limit", "objects", func(s settings.Settings) int { return s.CarveLimit }, func(s *settings.Settings, v int) { s.CarveLimit = v })
+	num("max_text_mb", "MB", func(s settings.Settings) int { return s.MaxTextMB }, func(s *settings.Settings, v int) { s.MaxTextMB = v })
+	num("max_mail_mb", "MB", func(s settings.Settings) int { return s.MaxMailMB }, func(s *settings.Settings, v int) { s.MaxMailMB = v })
+	num("max_pdf_mb", "MB", func(s settings.Settings) int { return s.MaxPDFMB }, func(s *settings.Settings, v int) { s.MaxPDFMB = v })
+	num("max_decompress_mb", "MB", func(s settings.Settings) int { return s.MaxDecompressMB }, func(s *settings.Settings, v int) { s.MaxDecompressMB = v })
+	num("checksum_max_mb", "MB", func(s settings.Settings) int { return s.ChecksumMaxMB }, func(s *settings.Settings, v int) { s.ChecksumMaxMB = v })
+
+	check := func(key, label string, get func(settings.Settings) bool, set func(*settings.Settings, bool)) {
+		// Unlabelled, so it lines up on the right like the other controls;
+		// checkRow draws the label.
+		c := <giode.Input.Switch props={""} style={{Background: view.ColAccent, BorderColor: view.ColBorderHi}} />
+		sp.checkLabels[key] = label
+		c.SetChecked(get(settings.Get()))
+		c.OnChange(func(v bool) { sp.apply(func(s *settings.Settings) { set(s, v) }) })
+		sp.checks[key] = c
+	}
+	check("auto_carve", "Scan unknown files for embedded objects automatically",
+		func(s settings.Settings) bool { return s.AutoCarve }, func(s *settings.Settings, v bool) { s.AutoCarve = v })
+	check("checksums", "Compute MD5, SHA-1 and SHA-256 when a file is selected",
+		func(s settings.Settings) bool { return s.Checksums }, func(s *settings.Settings, v bool) { s.Checksums = v })
+	check("check_updates", "Check for updates when AnyFile starts",
+		func(s settings.Settings) bool { return s.CheckUpdates }, func(s *settings.Settings, v bool) { s.CheckUpdates = v })
+
+	// Width -1 inside a fixed-width box (see segmentedBox): giode's
+	// Segmented measures each segment as wide as the space it's given.
+	modes := giode.Styles{Width: -1, Background: view.ColSurface2, BorderColor: view.ColRaised, Color: view.ColText, FontSize: 13}
+	sp.tridMode = <giode.Input.Segmented
+		              props={translated(tridModeLabels)...}
+		              styles={modes}
+		              onChange={func(i int) { sp.apply(func(s *settings.Settings) { s.TrIDMode = tridModes[i] }) }}
+	              />
+	sp.magikaMode = <giode.Input.Segmented
+		                props={translated(tridModeLabels)...}
+		                styles={modes}
+		                onChange={func(i int) { sp.apply(func(s *settings.Settings) { s.MagikaMode = tridModes[i] }) }}
+	                />
+	appText.add(func() {
+		relabelOptions(sp.tridMode.Options(), tridModeLabels)
+		relabelOptions(sp.magikaMode.Options(), tridModeLabels)
+	})
+
+	// Language names are in their own language; only "System default"
+	// is translated.
+	langs := []string{tr("System default")}
+	for _, l := range locales.Languages {
+		langs = append(langs, l.Name)
+	}
+	sp.language = <giode.Input.Select
+		              props={field.With(giode.Styles{Width: 220, MaxHeight: 400, Overflow: giode.OverflowVisible}), langs...}
+		              onChange={func(i int) {
+			              loc := ""
+			              if i > 0 {
+				              loc = locales.Languages[i-1].Locale
+			              }
+			              sp.apply(func(s *settings.Settings) { s.Language = loc })
+			              fonts.Load(locale(settings.Get()))
+			              giode.SetLocale(locale(settings.Get()))
+		              }}
+	              />
+	appText.add(func() { sp.language.Options()[0] = tr("System default") })
+
+	path := func(key string, folder bool, get func(settings.Settings) string, set func(*settings.Settings, string)) {
+		f := &pathField{get: get, set: set}
+		placeholder := "Find automatically"
+		if folder {
+			placeholder = "System temporary folder"
+		}
+		f.in = <giode.Input.Text
+			       props={""}
+			       style={field.With(giode.Styles{Width: -1})}
+			       label={key}
+			       onChange={func(text string) { sp.changePath(f, text, folder) }}
+		       />
+		appText.add(func() { f.in.Placeholder(tr(placeholder)) })
+		f.browse = <ActionButton iconName="open" label="Browse…" kind={btnSecondary} onClick={func() { sp.browse(f, folder) }} />
+		sp.paths[key] = f
+	}
+	path("trid_path", false, func(s settings.Settings) string { return s.TrIDPath }, func(s *settings.Settings, v string) { s.TrIDPath = v })
+	path("magika_path", false, func(s settings.Settings) string { return s.MagikaPath }, func(s *settings.Settings, v string) { s.MagikaPath = v })
+	path("sevenzip_path", false, func(s settings.Settings) string { return s.SevenZipPath }, func(s *settings.Settings, v string) { s.SevenZipPath = v })
+	path("ffprobe_path", false, func(s settings.Settings) string { return s.FFprobePath }, func(s *settings.Settings, v string) { s.FFprobePath = v })
+	path("ffmpeg_path", false, func(s settings.Settings) string { return s.FFmpegPath }, func(s *settings.Settings, v string) { s.FFmpegPath = v })
+	path("oodle_path", false, func(s settings.Settings) string { return s.OodlePath }, func(s *settings.Settings, v string) { s.OodlePath = v })
+	path("temp_dir", true, func(s settings.Settings) string { return s.TempDir }, func(s *settings.Settings, v string) { s.TempDir = v })
+
+	sp.initActions()
+	sp.load()
+	return sp
+}

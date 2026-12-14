@@ -1,0 +1,130 @@
+package ui
+
+import (
+	"image"
+	"log"
+	"time"
+
+	"github.com/xmhrnx/anyfile/internal/platform"
+	"github.com/xmhrnx/anyfile/internal/settings"
+	"github.com/xmhrnx/anyfile/internal/tools"
+	"github.com/xmhrnx/anyfile/internal/ui/fonts"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/button"
+)
+
+// UI is the application window.
+type UI struct {
+	app    *giode.App
+	toasts *giode.ToasterElement
+
+	tabs      []*tab
+	active    *tab
+	strip     *giode.DocTabsElement
+	inspector *inspector
+
+	openBtn      *button.Button
+	settingsBtn  *button.Button
+	emptyOpenBtn *button.Button
+
+	settings     *settingsPage
+	updates      *updates
+	engines      map[string]*engineInstall
+	moreEngines  *giode.PressableElement
+	showSettings bool
+	dropZone     *giode.PressableElement
+	version      string
+}
+
+// Run opens the window and blocks until it closes. A path argument is
+// opened right away; version is shown in the status bar.
+func Run(args []string, version string) error {
+	view.ApplyTheme()
+	settingsErr := settings.Load()
+	fonts.Load(locale(settings.Get()))
+	u := &UI{version: version}
+	cfg := giode.Config{
+		Title:       "AnyFile",
+		Size:        image.Pt(1280, 820),
+		MinSize:     image.Pt(900, 560),
+		Resizable:   true,
+		Center:      true,
+		NativeFrame: nativeFrame,
+		Icon:        iconPNG,
+		Background:  view.ColBg,
+		LogLevel:    giode.LogLevelError,
+		Logger:      log.Default(),
+		Intl:        intlOptions(),
+		Locale:      locale(settings.Get()),
+		OnShutdown: func() {
+			for _, t := range u.tabs {
+				t.sess.Close()
+			}
+		},
+	}
+	if platform.FileDropSupported() {
+		cfg.OnFileDrop = u.openPaths
+	}
+	// One window: files opened while AnyFile runs, from the command line
+	// or the file manager's "Inspect with AnyFile", become tabs in it.
+	cfg.SingleInstanceLock = &giode.SingleInstanceLock{
+		UniqueID:     "com.xmhrnx.anyfile",
+		OnLaunchArgs: func(args []string) { u.openPaths(fileArgs(args)) },
+	}
+	// Also declared in giode.toml for the installer and app bundle.
+	cfg.ContextActions = []giode.ContextAction{{ID: contextInspect, Label: tr("Inspect with AnyFile"), Files: true}}
+	cfg.OnContextAction = func(id string, paths []string) {
+		if id == contextInspect {
+			u.openPaths(paths)
+		}
+	}
+	u.app = giode.New(cfg)
+	u.toasts = <Toaster
+		           style={{Background: view.ColRaised, BorderColor: view.ColBorderHi, Color: view.ColText, BorderRadius: 11}}
+		           placement={giode.ToastBottomRight}
+		           duration={5 * time.Second}
+		           max={4}
+		           inset={giode.Inset{Top: toolbarHeight, Bottom: 28}}
+	           /> // clear of the toolbar and status bar
+	u.engines = newEngineInstalls(u)
+	u.inspector = newInspector(u)
+	u.updates = newUpdates(u)
+	u.settings = newSettingsPage(u)
+	u.newTabStrip()
+	if settingsErr != nil {
+		u.toast("error", tr("Could not read settings, using defaults: {err}", "err", settingsErr))
+	}
+	// Tool paths may have changed: look for the tools again.
+	settings.Watch(func(settings.Settings) { tools.Reload() })
+	u.settingsBtn = <ActionButton iconName="settings" label="Settings" kind={btnGhost} onClick={func() { u.showSettings = !u.showSettings }} />
+	u.openBtn = <ActionButton iconName="open" label="Open file" kind={btnSecondary} onClick={u.pickFile} />
+	u.emptyOpenBtn = <ActionButton iconName="open" label="Choose a file" kind={btnPrimary} onClick={u.pickFile} />
+	u.dropZone = <Pressable
+		             props={u.dropZoneView}
+		             onClick={func(giode.ClickEvent) { u.pickFile() }}
+	             />
+	appText.add(func() { u.dropZone.Label(tr("Choose a file")) })
+	u.moreEngines = <Pressable
+		                props={func(s giode.PressState) giode.Element {
+			                c := view.ColAccent
+			                if s.Hovered || s.Focused {
+				                c = view.ColAccent2
+			                }
+			                return <Text style={{FontSize: 11.5, Color: c, FontFamily: view.FontUI}}>{tr("More engines?")}</Text>
+		                }}
+		                onClick={func(giode.ClickEvent) {
+			                u.showSettings = true
+			                u.settings.scroll.ScrollTo(0)
+		                }}
+	                />
+	appText.add(func() { u.moreEngines.Label(tr("More engines?")) })
+	// giode runs a context action itself (OnContextAction).
+	if paths := fileArgs(args); len(paths) > 0 {
+		u.app.Post(func() { u.openPaths(paths) })
+	}
+	if u.updates.enabled() && settings.Get().CheckUpdates {
+		u.app.Post(func() { u.updates.run(false) })
+	}
+	return u.app.Run(u.view)
+}

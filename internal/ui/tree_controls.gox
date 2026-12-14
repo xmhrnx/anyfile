@@ -1,0 +1,62 @@
+package ui
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/anyfile/internal/session"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func newTreeView(u *UI, sess *session.Session) *treeView {
+	t := &treeView{u: u, sess: sess, nodes: map[*session.Node]*treeNode{}}
+	t.tree = <TreeView
+		         props={t.roots, t.row}
+		         style={{Height: 30, Color: view.ColMuted, BorderColor: view.ColAccent, ScrollBar: giode.ScrollBar{ThumbColor: "#ffffff22", Width: 6, Radius: 3}}}
+		         onSelect={func(n giode.TreeNode) { sess.Select(n.(*treeNode).n) }}
+		         onExpand={func(n giode.TreeNode) { sess.Expand(n.(*treeNode).n) }}
+		         onActivate={func(n giode.TreeNode) {
+			         node := n.(*treeNode).n
+			         if node.MayContain() {
+				         t.tree.Toggle(n.Key())
+			         } else {
+				         sess.View(node)
+			         }
+		         }}
+	         />
+
+	field := giode.Styles{Background: view.ColSurface, Color: view.ColText, BorderColor: view.ColBorderHi, BorderRadius: 8}
+	t.search = <giode.Input.Text
+		           props={""}
+		           style={field.With(giode.Styles{Padding: giode.SymmetricInset(10, 7), FontSize: 13})}
+		           onChange={func(s string) { t.setOptions(func(o *viewOptions) { o.query = strings.ToLower(strings.TrimSpace(s)) }) }}
+	           />
+	t.group = <giode.Input.Select
+		          props={field.With(giode.Styles{Width: -1}), translated(typeGroupLabels())...}
+		          onChange={func(i int) { t.setOptions(func(o *viewOptions) { o.group = i }) }}
+	          />
+	t.sortBy = <giode.Input.Select
+		           props={field.With(giode.Styles{Width: -1}), translated(sortLabels)...}
+		           onChange={func(i int) { t.setOptions(func(o *viewOptions) { o.sort = i }) }}
+	           />
+	t.sortDir = <IconButton
+		            props={<view.Glyph name="sortAsc" color={view.ColTextSoft} size={16} />}
+		            style={{Background: view.ColTextSoft}}
+		            variant={giode.IconButtonGhost}
+		            onClick={func() {
+			            t.setOptions(func(o *viewOptions) { o.desc = !o.desc })
+			            name := "sortAsc"
+			            if t.opts.desc {
+				            name = "sortDesc"
+			            }
+			            t.sortDir.Icon(<view.Glyph name={name} color={view.ColTextSoft} size={16} />)
+		            }}
+	            />
+	t.text.add(func() {
+		t.search.Placeholder(tr("Filter by name")).Label(tr("Filter by name"))
+		relabelOptions(t.group.Options(), typeGroupLabels())
+		relabelOptions(t.sortBy.Options(), sortLabels)
+		t.sortDir.Label(tr("Sort order"))
+	})
+	return t
+}

@@ -1,0 +1,43 @@
+package ui
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/anyfile/internal/detect"
+	"github.com/xmhrnx/anyfile/internal/session"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (in *inspector) hashes(n *session.Node) giode.Element {
+	out := []giode.Element{<view.SectionTitle iconName="hash" s="Checksums" />}
+	if n.Hashes == nil {
+		out = append(out, <Row style={{Gap: 10, Align: "center"}}>
+			                  <Spinner style={{Width: 14, Height: 14, Color: view.ColAccent}} />
+			                  <Text style={{FontSize: 12.5, Color: view.ColMuted, FontFamily: view.FontUI}}>{tr("Computing…")}</Text>
+		                  </Row>)
+		return <view.Panel>{...out}</view.Panel>
+	}
+	for _, k := range []string{"MD5", "SHA-1", "SHA-256"} {
+		out = append(out, <Row style={{Width: "fill", Gap: 12, Align: "center", Wrap: "nowrap"}}>
+			                  <Box style={{Width: 132}}>
+				                  <Text style={{FontSize: 13, Color: view.ColMuted, FontFamily: view.FontUI}}>{k}</Text>
+			                  </Box>
+			                  <Box style={{FlexGrow: 1, Width: "fill"}}>
+				                  <Text style={{FontSize: 12, Color: view.ColText, FontFamily: view.FontMono, MaxLines: 1, TextOverflow: "ellipsis"}}>{n.Hashes[k]}</Text>
+			                  </Box>
+			                  {in.copyBtns[k]}
+		                  </Row>)
+	}
+	return <view.Panel>{...out}</view.Panel>
+}
+
+func (in *inspector) folderCard(n *session.Node) giode.Element {
+	return <view.Panel>
+		       <view.SectionTitle iconName="folder" s="Folder" />
+		       <view.KeyValue k="Items" v={fmt.Sprint(countFiles(n))} mono={false} />
+		       <view.KeyValue k="Total size" v={detect.HumanSize(max(n.Size, 0))} mono={false} />
+		       <view.KeyValue k="Path inside" v={n.Path} mono={true} />
+		       <view.KeyValue k="Container" v={n.Container().Name} mono={false} />
+	       </view.Panel>
+}

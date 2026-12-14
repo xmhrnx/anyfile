@@ -1,0 +1,51 @@
+package ui
+
+import (
+	"github.com/xmhrnx/anyfile/internal/session"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+)
+
+// tab is one opened file: its own session (with its temp folder) and
+// its own tree, so expansion, selection and filters stay per file.
+type tab struct {
+	id   string // the file's path, its ID in the tab strip
+	sess *session.Session
+	tree *treeView
+}
+
+const (
+	tabFontSize    = 12.5
+	tabMin, tabMax = 96, 200 // dp
+	tabHeight      = 43      // the toolbar, less its border
+)
+
+// newTabStrip makes the toolbar's tabs. giode's DocTabs shrinks them
+// when they don't fit, then scrolls, reorders them by dragging and
+// shows each file's path as a tooltip. Its right-click menu is off: its
+// items (Close Others, ...) are in English only.
+func (u *UI) newTabStrip() {
+	u.strip = <DocTabs
+		          style={{Background: view.ColSidebar, Color: view.ColText, BorderColor: view.ColBorder, FontSize: tabFontSize, Height: tabHeight}}
+		          tabWidth={tabMin, tabMax}
+		          noTabMenu={}
+		          onSelect={func(id string) {
+			          if t := u.tabByID(id); t != nil {
+				          u.activate(t)
+			          }
+		          }}
+		          onClose={func(id string) {
+			          if t := u.tabByID(id); t != nil {
+				          u.closeTab(t)
+			          }
+		          }}
+		          onReorder={func(ids []string) {
+			          order := make([]*tab, 0, len(ids))
+			          for _, id := range ids {
+				          if t := u.tabByID(id); t != nil {
+					          order = append(order, t)
+				          }
+			          }
+			          u.tabs = order
+		          }}
+	          />
+}

@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xmhrnx/giode/ui/i18n"
+	"github.com/xmhrnx/giode/v2/ui/i18n"
 )
 
 // maxDownload caps a single download.

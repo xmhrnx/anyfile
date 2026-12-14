@@ -1,4 +1,4 @@
-package ui
+package fonts
 
 import (
 	"encoding/json"
@@ -18,7 +18,7 @@ import (
 
 // TestFontsCoverLocales checks that the Go fonts and the bundled Noto
 // fonts draw every character of every translation and language name,
-// without help from the system's fonts. Run fonts/subset.py when it
+// without help from the system's fonts. Run subset.py when it
 // fails.
 func TestFontsCoverLocales(t *testing.T) {
 	var faces []*gotext.Face
@@ -30,7 +30,7 @@ func TestFontsCoverLocales(t *testing.T) {
 		}
 	}
 	add(gofont.Collection())
-	ents, err := notoFonts.ReadDir("fonts")
+	ents, err := notoFonts.ReadDir(".")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestFontsCoverLocales(t *testing.T) {
 		if !strings.HasSuffix(e.Name(), ".ttf") {
 			continue
 		}
-		b, _ := notoFonts.ReadFile("fonts/" + e.Name())
+		b, _ := notoFonts.ReadFile(e.Name())
 		ff, err := opentype.ParseCollection(b)
 		if err != nil {
 			t.Fatalf("%s: %v", e.Name(), err)

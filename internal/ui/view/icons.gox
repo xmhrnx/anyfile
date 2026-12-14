@@ -1,9 +1,9 @@
-package ui
+package view
 
 import (
 	"github.com/xmhrnx/anyfile/internal/detect"
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/styles/properties"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 )
 
 // Outline icons on a 24×24 grid, in the style of Lucide (ISC license).
@@ -54,12 +54,12 @@ var icons = map[string]string{
 	"upload":   "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M17 8l-5-5-5 5 M12 3v12",
 }
 
-// icon renders a named outline icon.
-func icon(name, color string, size int) giode.Element {
-	return giode.IconSVGStroke(icons[name], 2, giode.Styles{Color: properties.Color(color), Width: properties.Width(size), Height: properties.Height(size)})
+// Glyph renders a named outline icon.
+func Glyph(name, color string, size int) giode.Element {
+	return <IconSVGStroke props={icons[name], 2} style={{Color: properties.Color(color), Width: properties.Width(size), Height: properties.Height(size)}} />
 }
 
-func catIcon(c detect.Category) string {
+func CatIcon(c detect.Category) string {
 	switch c {
 	case detect.CatArchive, detect.CatCompressed:
 		return "archive"

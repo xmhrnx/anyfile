@@ -1,0 +1,48 @@
+package ui
+
+import (
+	"github.com/xmhrnx/anyfile/internal/platform"
+	"github.com/xmhrnx/anyfile/internal/session"
+	"github.com/xmhrnx/anyfile/internal/tools"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/button"
+)
+
+func (in *inspector) actions(n *session.Node) giode.Element {
+	container := n.Explored && len(n.Kids) > 0
+	if n.Dir {
+		in.extract.Label(tr("Extract all…"))
+	} else if container {
+		in.extract.Label(tr("Extract {count} items…", "count", countFiles(n)))
+	}
+	for _, x := range []*button.Button{in.openViewer, in.with, in.save, in.extract, in.deep, in.trid, in.magika} {
+		x.Disabled(n.Busy != "")
+	}
+	return <Row style={{Width: "fill", Gap: 8, Align: "center"}}>
+		       <Visible if={!n.Dir}>
+			       {in.openViewer}
+			       <Visible if={platform.CanOpenWith()}>{in.with}</Visible>
+			       <Visible if={!n.IsRoot()}>{in.save}</Visible>
+		       </Visible>
+		       <Visible if={container || n.Dir}>{in.extract}</Visible>
+		       <Visible if={!n.Dir}>
+			       <Box style={{Width: 6}} />
+			       {in.reveal}
+			       {in.deep}
+			       <Visible if={tools.Magika().Found()}>{in.magika}</Visible>
+			       <Visible if={tools.TrID().Found()}>{in.trid}</Visible>
+		       </Visible>
+	       </Row>
+}
+
+func countFiles(n *session.Node) int {
+	c := 0
+	for _, k := range n.Kids {
+		if k.Dir {
+			c += countFiles(k)
+		} else {
+			c++
+		}
+	}
+	return c
+}

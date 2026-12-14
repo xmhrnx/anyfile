@@ -1,0 +1,45 @@
+package ui
+
+import (
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/button"
+)
+
+type btnKind int
+
+const (
+	btnPrimary btnKind = iota
+	btnSecondary
+	btnGhost
+)
+
+// ActionButton builds an action button with an icon in one of AnyFile's three
+// looks. The icon follows the label color. label is translated, and
+// translated again when the language changes; buttons whose label
+// changes set it themselves with tr.
+func ActionButton(iconName, label string, kind btnKind, onClick func()) *button.Button {
+	st := giode.Styles{
+		Padding:      giode.SymmetricInset(14, 9),
+		BorderRadius: 9,
+		FontSize:     13.5,
+	}
+
+	switch kind {
+	case btnPrimary:
+		st.BackgroundGradient = giode.Linear(120, "#6d74ff", "#4f9dff")
+		st.BoxShadow = giode.BoxShadow{Y: 4, Blur: 14, Color: "#5b63ff55"}
+		st.Color = "#ffffff"
+	case btnSecondary:
+		st.Background, st.Color = view.ColRaised, view.ColText
+		st.BorderWidth, st.BorderColor = 1, view.ColBorderHi
+	default:
+		st.Background, st.Color = view.ColTextSoft, view.ColTextSoft
+	}
+	b := <Button style={st} icon={<view.Glyph name={iconName} color="" size={16} />} onClick={onClick}>{tr(label)}</Button>
+	if kind == btnGhost {
+		b.Variant(giode.VariantGhost)
+	}
+	appText.add(func() { b.Label(tr(label)) })
+	return b
+}

@@ -1,0 +1,95 @@
+package ui
+
+import (
+	"github.com/xmhrnx/anyfile/internal/platform"
+	"github.com/xmhrnx/anyfile/internal/session"
+	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/button"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
+)
+
+// inspector is the right panel: what the selected item is, what can be
+// done with it, and the evidence behind the verdict.
+type inspector struct {
+	u      *UI
+	scroll *scroll.Scroll
+	node   *session.Node
+
+	openViewer, with, save, extract, reveal, deep, trid, magika *button.Button
+	copyBtns                                                    map[string]giode.Element
+}
+
+func newInspector(u *UI) *inspector {
+	in := &inspector{u: u, copyBtns: map[string]giode.Element{}}
+	in.scroll = <Scroll props={in.content} style={{ScrollBar: giode.ScrollBar{ThumbColor: "#ffffff22", Width: 6, Radius: 3}}} />
+	// Handlers run on the UI goroutine, where the sessions live, and act
+	// on the active tab's session at click time.
+	act := func(fn func(s *session.Session, n *session.Node)) func() {
+		return func() {
+			if t := u.active; t != nil && in.node != nil {
+				fn(t.sess, in.node)
+			}
+		}
+	}
+	in.openViewer = <ActionButton iconName="eye" label="Open in viewer" kind={btnPrimary} onClick={act((*session.Session).View)} />
+	in.with = <ActionButton iconName="external" label="Open with…" kind={btnSecondary} onClick={act((*session.Session).ViewWith)} />
+	in.save = <ActionButton iconName="download" label="Save file…" kind={btnSecondary} onClick={act(func(s *session.Session, n *session.Node) {
+		          u.pickFolder(tr("Save {name} to…", "name", n.Name), func(dir string) { s.SaveAs(n, dir) })
+	          })} />
+	in.extract = <ActionButton iconName="extract" label="Extract all…" kind={btnSecondary} onClick={act(func(s *session.Session, n *session.Node) {
+		             u.pickFolder(tr("Extract the contents of {name} to…", "name", n.Name), func(dir string) { s.ExtractAll(n, dir) })
+	             })} />
+	in.reveal = <ActionButton iconName="reveal" label="Show in folder" kind={btnGhost} onClick={act((*session.Session).Reveal)} />
+	in.deep = <ActionButton iconName="scan" label="Deep scan" kind={btnGhost} onClick={act((*session.Session).DeepScan)} />
+	in.trid = <ActionButton iconName="sparkles" label="Ask TrID" kind={btnGhost} onClick={act((*session.Session).AskTrID)} />
+	in.magika = <ActionButton iconName="brain" label="Ask Magika" kind={btnGhost} onClick={act((*session.Session).AskMagika)} />
+	for _, k := range []string{"MD5", "SHA-1", "SHA-256"} {
+		in.copyBtns[k] = <CopyButton props={func() string {
+			                 if n := in.node; n != nil && n.Hashes != nil {
+				                 return n.Hashes[k]
+			                 }
+			                 return ""
+		                 }} style={{Color: view.ColMuted}} />
+	}
+	return in
+}
+
+func (in *inspector) view(sel *session.Node) giode.Element {
+	in.node = sel
+	return <Box style={{Width: "fill", Height: "fill", Padding: "0 4 0 0"}}>{in.scroll}</Box>
+}
+
+func (in *inspector) content() giode.Element {
+	n := in.node
+	if n == nil {
+		return <Box />
+	}
+	var details giode.Element
+	if !n.Dir {
+		details = in.details(n)
+	}
+	return <SelectionArea props="inspector">
+		       <Box style={{Width: "fill", Justify: "center", Padding: "22 26 30 26"}}>
+			       <Stack style={{Width: "fill", MaxWidth: 940, Gap: 16}}>
+				       <in.header n={n} />
+				       {...in.banners(n)}
+				       <in.actions n={n} />
+				       <Visible if={n.Dir}>
+					       <in.folderCard n={n} />
+				       </Visible>
+				       <Visible if={!n.Dir}>
+					       <in.identity n={n} />
+					       <Visible if={details != nil}>{details}</Visible>
+					       <Visible if={!platform.Sandboxed()}>
+						       <in.magikaCard n={n} />
+						       <in.tridCard n={n} />
+					       </Visible>
+					       <Visible if={n.Hashing() || n.Hashes != nil}>
+						       <in.hashes n={n} />
+					       </Visible>
+				       </Visible>
+			       </Stack>
+		       </Box>
+	       </SelectionArea>
+}
