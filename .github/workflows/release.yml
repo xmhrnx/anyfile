@@ -158,7 +158,8 @@ jobs:
   macos:
     name: macOS universal
     needs: test
-    runs-on: macos-latest
+    # Use the Intel pool when hosted ARM runners are capacity constrained.
+    runs-on: macos-15-intel
     timeout-minutes: 120
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
@@ -184,16 +185,25 @@ jobs:
         env:
           MACOS_CERT_PASS: ${{ secrets.MACOS_CERT_PASS }}
         run: |
+          # GitHub reports these stages even when the raw job logs are unavailable.
+          stage="create signing keychain"
+          trap 'echo "::error::Failed to $stage"' ERR
           security create-keychain -p ci build.keychain
           security default-keychain -s build.keychain
           security list-keychains -d user -s build.keychain $(security list-keychains -d user | tr -d '"')
+          stage="unlock signing keychain"
           security unlock-keychain -p ci build.keychain
           security set-keychain-settings -lut 21600 build.keychain
-          echo "$MACOS_CERT_BASE64" | base64 -d > cert.p12
-          security import cert.p12 -k build.keychain -P "$MACOS_CERT_PASS" -A
+          stage="decode MACOS_CERT_BASE64"
+          cert="$RUNNER_TEMP/developer-id.p12"
+          trap 'rm -f "$cert"' EXIT
+          printf '%s' "$MACOS_CERT_BASE64" | base64 -D > "$cert"
+          stage="import Developer ID certificate and private key (check MACOS_CERT_BASE64 and MACOS_CERT_PASS)"
+          security import "$cert" -k build.keychain -P "$MACOS_CERT_PASS" -A
+          stage="authorize codesign to use the imported private key"
           security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
-          rm cert.p12
-          id=$(security find-identity -v -p codesigning build.keychain | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"')
+          stage="find a valid Developer ID Application identity (check certificate expiry, trust and private key)"
+          id=$(security find-identity -v -p codesigning build.keychain | awk -F '"' '$2 ~ /^Developer ID Application: / { print $2; exit }')
           test -n "$id"
           echo "MACOS_IDENTITY=$id" >> "$GITHUB_ENV"
       - name: Build
