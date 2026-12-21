@@ -1,3 +1,4 @@
+<!-- Adapted for Cloudflare hosting with local fonts. See site-notices.txt. -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -17,14 +18,14 @@
   --text: #e7edf7; --soft: #b9c3d4; --muted: #7d8aa3; --faint: #56627a;
   --accent: #7c83ff; --accent2: #22d3ee; --ok: #34d399; --warn: #fbbf24; --danger: #f87171;
   --grad: linear-gradient(120deg, #7c83ff, #22d3ee);
-  --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
   --radius: 18px;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
-  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font: 16px/1.6 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased; overflow-x: hidden;
 }
 a { color: inherit; }
@@ -245,7 +246,31 @@ footer .links { display: flex; gap: 22px; }
   .window { transform: none; }
 }
 </style>
-</head>
+<style>@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/inter-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-ext-400-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-ext-500-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-ext-600-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/inter-latin-ext-700-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/inter-latin-ext-800-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/jetbrains-mono-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-400-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-500-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-600-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-700-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-800-normal.woff2) format('woff2')}
+@font-face{font-family:"Instrument Serif";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/instrument-serif-latin-400-italic.woff2) format('woff2')}
+@font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/instrument-serif-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:"Instrument Serif";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/instrument-serif-latin-ext-400-italic.woff2) format('woff2')}
+@font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/instrument-serif-latin-ext-400-normal.woff2) format('woff2')}
+</style></head>
 <body>
 <div class="backdrop"><div class="glow a"></div><div class="glow b"></div></div>
 
@@ -478,7 +503,7 @@ footer .links { display: flex; gap: 22px; }
           <li><b>Installing tools:</b> only when you ask, AnyFile downloads TrID, Magika, 7-Zip or FFmpeg from their publishers (including GitHub). The Mac App Store version can't install tools.</li>
           <li><b>Links you click</b>, such as Donate, open in your browser.</li>
         </ul>
-        <p style="margin-top:12px">These requests carry no information about your files. GitHub and the tools' publishers see your IP address, as any website does; their own privacy policies apply.</p>
+        <p style="margin-top:12px">This website also contacts GitHub for release information. These requests carry no information about your files. GitHub and the tools' publishers see your IP address, as any website does; their own privacy policies apply.</p>
       </div>
       <div class="feature reveal" style="--c:#22d3ee">
         <h3>Permissions</h3>
@@ -594,6 +619,8 @@ footer .links { display: flex; gap: 22px; }
   const mineCard = os && document.querySelector('.dl[data-os="' + os + '"]');
   if (mineCard) { mineCard.classList.add('mine'); $('.tag', mineCard).textContent = 'For this computer'; }
   fetch('https://api.github.com/repos/xmhrnx/anyfile/releases/latest').then(r => r.ok ? r.json() : Promise.reject()).then(rel => {
+    if (!/^[a-zA-Z0-9._+-]+$/.test(rel.tag_name)) return;
+    rel.assets=rel.assets.filter(a=>a.browser_download_url.startsWith('https://github.com/xmhrnx/anyfile/releases/download/'));
     const find = suffix => rel.assets.find(a => a.name.endsWith(suffix));
     document.querySelectorAll('a.file').forEach(a => {
       const asset = find(a.dataset.asset);
