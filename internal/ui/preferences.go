@@ -43,7 +43,7 @@ func (sp *settingsPage) load() {
 func (sp *settingsPage) apply(change func(s *settings.Settings)) {
 	s := settings.Get()
 	change(&s)
-	selfupdate.SetEnabled(s.CheckUpdates)
+	selfupdate.Updates.SetEnabled(s.CheckUpdates)
 	if err := settings.Set(s); err != nil {
 		sp.u.toast("error", tr("Could not save settings: {err}", "err", err))
 	}

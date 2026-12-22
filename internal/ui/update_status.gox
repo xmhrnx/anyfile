@@ -7,17 +7,11 @@ import (
 
 // view is the Updates card's status line and buttons.
 func (up *updates) view() giode.Element {
-	var line string
-	c := view.ColMuted
-	switch up.state {
-	case updChecking:
+	line, c := up.status, view.ColMuted
+	if up.checking {
 		line = tr("Checking for updates…")
-	case updLatest:
-		line, c = tr("You have the latest version."), view.ColSuccess
-	case updAvailable:
-		line, c = tr("AnyFile {version} is available.", "version", up.latest), view.ColAccent2
-	case updFailed:
-		line, c = tr("Could not check for updates: {err}", "err", up.err), view.ColDanger
+	} else if up.failed {
+		c = view.ColDanger
 	}
 	return <Row style={{Width: "fill", Gap: 18, Align: "center", Wrap: "nowrap", Padding: "4 0"}}>
 		       <Stack style={{FlexGrow: 1, Width: "fill", Gap: 3}}>
@@ -28,14 +22,12 @@ func (up *updates) view() giode.Element {
 		       </Stack>
 		       <Row style={{Gap: 8, Align: "center", Wrap: "nowrap"}}>
 			       {up.check}
-			       <Visible if={up.state == updAvailable}>{up.get}</Visible>
 		       </Row>
 	       </Row>
 }
 
 func newUpdates(u *UI) *updates {
 	up := &updates{u: u}
-	up.check = <ActionButton iconName="reset" label="Check now" kind={btnSecondary} onClick={func() { up.run(true) }} />
-	up.get = <ActionButton iconName="download" label="Download" kind={btnPrimary} onClick={func() { u.openURL(releasesURL) }} />
+	up.check = <ActionButton iconName="reset" label="Check now" kind={btnSecondary} onClick={up.run} />
 	return up
 }

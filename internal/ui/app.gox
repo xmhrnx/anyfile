@@ -124,7 +124,7 @@ func Run(args []string, version string) error {
 	if paths := fileArgs(args); len(paths) > 0 {
 		u.app.Post(func() { u.openPaths(paths) })
 	}
-	selfupdate.SetEnabled(settings.Get().CheckUpdates)
-	defer selfupdate.SetEnabled(false)
+	selfupdate.Updates.SetEnabled(settings.Get().CheckUpdates)
+	defer selfupdate.Updates.SetEnabled(false)
 	return u.app.Run(u.view)
 }

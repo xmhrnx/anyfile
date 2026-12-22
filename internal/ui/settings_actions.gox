@@ -9,5 +9,5 @@ func (sp *settingsPage) initActions() {
 	sp.menuRemove = <ActionButton iconName="x" label="Remove" kind={btnGhost} onClick={func() { sp.changeMenu(false) }} />
 	sp.installAll = <ActionButton iconName="download" label="Install missing engines" kind={btnPrimary} onClick={u.installMissing} />
 	sp.donate = <ActionButton iconName="external" label="Donate on Ko-fi" kind={btnSecondary} onClick={func() { u.openURL(donateURL) }} />
-	sp.github = <ActionButton iconName="external" label="Get AnyFile from GitHub" kind={btnPrimary} onClick={func() { u.openURL(releasesURL) }} />
+	sp.github = <ActionButton iconName="external" label="Get AnyFile from GitHub" kind={btnPrimary} onClick={func() { u.openURL("https://github.com/xmhrnx/anyfile/releases/latest") }} />
 }

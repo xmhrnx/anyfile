@@ -84,13 +84,11 @@ func (sp *settingsPage) content() giode.Element {
 					       <sp.pathRow key="oodle_path" label="Oodle" help="oo2core_*_win64.dll, shipped with many games. It is proprietary, so AnyFile can't install it; it also looks in the opened file's folder." />
 				       </view.Panel>
 			       </Visible>
-			       <Visible if={sp.u.updates.enabled()}>
-				       <view.Panel>
-					       <view.SectionTitle iconName="download" s="Updates" />
-					       <sp.u.updates.view />
-					       <sp.checkRow key="check_updates" help="AnyFile asks GitHub for its latest release. Nothing about you or your files is sent." />
-				       </view.Panel>
-			       </Visible>
+			       <view.Panel>
+				       <view.SectionTitle iconName="download" s="Updates" />
+				       <sp.u.updates.view />
+				       <sp.checkRow key="check_updates" help="Direct installs update automatically. Store installs only check for new releases." />
+			       </view.Panel>
 			       <Visible if={external}>
 				       <view.Panel>
 					       <view.SectionTitle iconName="sparkles" s="Support AnyFile" />
