@@ -49,7 +49,7 @@ type Settings struct {
 	// system.
 	Language string `json:"language"`
 
-	// CheckUpdates asks GitHub for a newer release at startup.
+	// CheckUpdates enables automatic checks and verified installation.
 	CheckUpdates bool `json:"check_updates"`
 
 	// External tools ("" = find automatically).

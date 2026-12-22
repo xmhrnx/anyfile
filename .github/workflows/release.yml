@@ -58,6 +58,11 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+      - name: Embed release tag for automatic updates
+        shell: bash
+        env:
+          UPDATE_TAG: ${{ env.TAG }}
+        run: printf '%s\n' "$UPDATE_TAG" > internal/selfupdate/release.txt
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -121,6 +126,11 @@ jobs:
             runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+      - name: Embed release tag for automatic updates
+        shell: bash
+        env:
+          UPDATE_TAG: ${{ env.TAG }}
+        run: printf '%s\n' "$UPDATE_TAG" > internal/selfupdate/release.txt
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -173,6 +183,11 @@ jobs:
       MACOS_PROFILE_BASE64: ${{ secrets.MACOS_PROFILE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
+      - name: Embed release tag for automatic updates
+        shell: bash
+        env:
+          UPDATE_TAG: ${{ env.TAG }}
+        run: printf '%s\n' "$UPDATE_TAG" > internal/selfupdate/release.txt
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod

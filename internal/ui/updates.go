@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/xmhrnx/giode/autoupdate"
 	"net/http"
 	"time"
 
@@ -30,8 +31,7 @@ const (
 )
 
 // updates checks GitHub for a newer release. Copies from the Mac App
-// Store or the Microsoft Store are updated by the store, so they don't
-// check.
+// Store or Microsoft Store use the metadata-only background check.
 type updates struct {
 	u      *UI
 	state  updateState
@@ -44,7 +44,7 @@ type updates struct {
 // enabled reports whether this copy updates itself from GitHub rather
 // than through a store.
 func (up *updates) enabled() bool {
-	return !platform.Sandboxed() && !platform.Packaged()
+	return !autoupdate.Managed() && !platform.Sandboxed() && !platform.Packaged()
 }
 
 // run asks GitHub for the latest release. A check the user didn't ask

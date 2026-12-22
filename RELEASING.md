@@ -71,7 +71,7 @@ behaves accordingly (`platform.Sandboxed()`):
 - **No `anyprobe`.** The command-line tool is only in the GitHub download.
 - **Files:** AnyFile reaches only files the user opens, drops or sends to it,
   and folders they pick to extract into.
-- **No update check or Ko-fi link:** the store updates the app, and Apple
+- **Store builds** check release metadata only. The store updates the app. Apple
   doesn't allow outside payment links.
 
 The notarized `.dmg` on GitHub has none of these limits.
@@ -91,8 +91,8 @@ The notarized `.dmg` on GitHub has none of these limits.
 4. AnyFile is a full-trust desktop app: when the submission asks why it uses
    `runFullTrust`, say it inspects any file the user opens, extracts to folders
    they choose, hands items to their default apps, and adds "Inspect with
-   AnyFile" to Explorer's menu. The MSIX doesn't check GitHub for updates (the
-   Store updates it); otherwise it is the same app as the GitHub download.
+   AnyFile" to Explorer's menu. The MSIX checks GitHub release metadata.
+   The Microsoft Store handles downloads and installation.
 5. **Privacy policy URL:** https://xmhrnx.github.io/anyfile/#privacy. Age
    rating questionnaire: no content of concern, no user interaction, no data
    sharing, no purchases.

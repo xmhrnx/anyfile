@@ -51,7 +51,7 @@ func newSettingsPage(u *UI) *settingsPage {
 		func(s settings.Settings) bool { return s.AutoCarve }, func(s *settings.Settings, v bool) { s.AutoCarve = v })
 	check("checksums", "Compute MD5, SHA-1 and SHA-256 when a file is selected",
 		func(s settings.Settings) bool { return s.Checksums }, func(s *settings.Settings, v bool) { s.Checksums = v })
-	check("check_updates", "Check for updates when AnyFile starts",
+	check("check_updates", "Download and install updates automatically",
 		func(s settings.Settings) bool { return s.CheckUpdates }, func(s *settings.Settings, v bool) { s.CheckUpdates = v })
 
 	// Width -1 inside a fixed-width box (see segmentedBox): giode's

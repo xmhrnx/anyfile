@@ -7,9 +7,12 @@ require (
 	github.com/go-text/typesetting v0.3.4
 	github.com/klauspost/compress v1.20.3
 	github.com/ulikunitz/xz v0.5.17
+	github.com/xmhrnx/giode/autoupdate v0.0.0-20261222103513-89cf79e36fe4
 	github.com/xmhrnx/giode/v2 v2.0.23-alpha.1
 	golang.org/x/sys v0.49.0
 )
+
+require golang.org/x/mod v0.41.0 // indirect
 
 require (
 	fyne.io/systray v1.12.2 // indirect
