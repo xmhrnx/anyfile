@@ -87,7 +87,7 @@ func (sp *settingsPage) content() giode.Element {
 			       <view.Panel>
 				       <view.SectionTitle iconName="download" s="Updates" />
 				       <sp.u.updates.view />
-				       <sp.checkRow key="check_updates" help="Direct installs update automatically. Store installs only check for new releases." />
+				       <sp.checkRow key="check_updates" help="Direct installs ask before downloading and installing. Store installs only check for new releases." />
 			       </view.Panel>
 			       <Visible if={external}>
 				       <view.Panel>

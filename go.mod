@@ -7,7 +7,8 @@ require (
 	github.com/go-text/typesetting v0.3.4
 	github.com/klauspost/compress v1.20.3
 	github.com/ulikunitz/xz v0.5.17
-	github.com/xmhrnx/giode/autoupdate v0.0.0-20261222191039-7c8752d5f83e
+	github.com/xmhrnx/giode/autoupdate v0.0.0-20261224221919-4a6220df63a5
+	github.com/xmhrnx/giode/autoupdate/controls v0.0.0-20261224222026-39c5c9ea667e
 	github.com/xmhrnx/giode/v2 v2.0.23-alpha.1
 	golang.org/x/sys v0.49.0
 )

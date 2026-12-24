@@ -125,6 +125,6 @@ func Run(args []string, version string) error {
 		u.app.Post(func() { u.openPaths(paths) })
 	}
 	selfupdate.Updates.SetEnabled(settings.Get().CheckUpdates)
-	defer selfupdate.Updates.SetEnabled(false)
-	return u.app.Run(u.view)
+	defer selfupdate.Updates.Stop()
+	return u.app.Run(selfupdate.Updates.Wrap(u.app, u.view))
 }

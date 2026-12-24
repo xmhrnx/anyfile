@@ -1,12 +1,12 @@
 package ui
 
 import (
-	"github.com/xmhrnx/anyfile/internal/selfupdate"
 	"strconv"
 	"strings"
 
 	"github.com/xmhrnx/anyfile/internal/locales"
 	"github.com/xmhrnx/anyfile/internal/platform"
+	"github.com/xmhrnx/anyfile/internal/selfupdate"
 	"github.com/xmhrnx/anyfile/internal/settings"
 )
 

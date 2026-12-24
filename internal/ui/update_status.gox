@@ -2,32 +2,29 @@ package ui
 
 import (
 	"github.com/xmhrnx/anyfile/internal/ui/view"
+	"github.com/xmhrnx/giode/autoupdate"
 	"github.com/xmhrnx/giode/v2"
 )
 
 // view is the Updates card's status line and buttons.
 func (up *updates) view() giode.Element {
-	line, c := up.status, view.ColMuted
-	if up.checking {
-		line = tr("Checking for updates…")
-	} else if up.failed {
-		c = view.ColDanger
-	}
+	state := up.sync()
+	line := tr(state.Message)
 	return <Row style={{Width: "fill", Gap: 18, Align: "center", Wrap: "nowrap", Padding: "4 0"}}>
 		       <Stack style={{FlexGrow: 1, Width: "fill", Gap: 3}}>
 			       <Text style={{FontSize: 13.5, Color: view.ColText, FontFamily: view.FontUI, FontWeight: "medium"}}>{tr("You have AnyFile {version}.", "version", up.u.version)}</Text>
 			       <Visible if={line != ""}>
-				       <Text style={{FontSize: 12, Color: c, FontFamily: view.FontUI, LineHeight: 17}}>{line}</Text>
+				       <Text style={{FontSize: 12, Color: view.ColMuted, FontFamily: view.FontUI, LineHeight: 17}}>{line}</Text>
 			       </Visible>
 		       </Stack>
 		       <Row style={{Gap: 8, Align: "center", Wrap: "nowrap"}}>
-			       {up.check}
+			       <Visible if={state.Action != autoupdate.Done}>{up.step}</Visible>
 		       </Row>
 	       </Row>
 }
 
 func newUpdates(u *UI) *updates {
 	up := &updates{u: u}
-	up.check = <ActionButton iconName="reset" label="Check now" kind={btnSecondary} onClick={up.run} />
+	up.step = <ActionButton iconName="reset" label="Check now" kind={btnSecondary} onClick={up.run} />
 	return up
 }
